@@ -322,6 +322,9 @@ final class ConversationThread extends Component
             'canWork' => $conversation->isLiveChat() && (bool) auth()->user()?->can('work', $conversation),
             'canInviteCall' => $this->callsOffered($conversation) && (bool) auth()->user()?->can('reply', $conversation),
             'visitorTyping' => $conversation->isLiveChat() && ChatTyping::visitorIsTyping((int) $conversation->getKey()),
+            // Sneak peek: the words in the visitor's box, not sent yet (only while their chat box sends them).
+            'visitorDraft' => $conversation->isLiveChat() ? ChatTyping::visitorDraft((int) $conversation->getKey()) : null,
+            'peekUrl' => $conversation->isLiveChat() && ($brand = app(CurrentBrand::class)->get()) !== null ? route('brand.conversations.peek', ['brand' => $brand->slug, 'conversation' => $conversation->getKey()]) : null,
             // The Inbox head's Assign button, for screens too narrow for the side pane: only for who may assign the lead.
             'canAssign' => $conversation->lead !== null && (bool) auth()->user()?->can('assign', $conversation->lead),
             'leadUrl' => $this->leadUrl($conversation),

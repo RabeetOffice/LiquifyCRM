@@ -846,13 +846,25 @@ form.composer textarea:focus{background:var(--field);border-color:var(--a)}
         }).catch(function () { thread.appendChild(el('div', 'card', 'No connection. Please try again later.')); });
     }
 
-    composer.onsubmit = function (event) { event.preventDefault(); var text = box.value.trim(); if (text) { send(text); } };
+    composer.onsubmit = function (event) { event.preventDefault(); clearTimeout(peekTimer); peekTimer = null; var text = box.value.trim(); if (text) { send(text); } };
+    // "Typing…" for the team. With the sneak peek (config.peek) the words in the box go too, at most once a second and
+    // once more after the last key, so the team reads what is being written; without it, a bare note every 3 seconds.
+    var peekTimer = null;
+    function tellTyping() {
+        peekTimer = null;
+        var text = box.value.trim();
+        if (!started) { return; }
+        // The box is empty again: the team's dots (and the words) go at once.
+        if (text === '') { if (lastTyped > 0) { lastTyped = 0; call('POST', '/typing', { stop: true }).catch(function () {}); } return; }
+        lastTyped = Date.now();
+        call('POST', '/typing', config && config.peek ? { text: text.slice(0, 1000) } : {}).catch(function () {});
+    }
     box.addEventListener('input', function () {
         resize();
-        var now = Date.now();
-        if (started && box.value.trim() !== '' && now - lastTyped > 3000) { lastTyped = now; call('POST', '/typing', {}).catch(function () {}); }
-        // The box is empty again: the team's dots go at once.
-        else if (started && box.value.trim() === '' && lastTyped > 0) { lastTyped = 0; call('POST', '/typing', { stop: true }).catch(function () {}); }
+        if (!started) { return; }
+        var peek = !!(config && config.peek), gap = peek ? 1000 : 3000, since = Date.now() - lastTyped;
+        if (box.value.trim() === '' || since >= gap) { clearTimeout(peekTimer); tellTyping(); }
+        else if (peek && !peekTimer) { peekTimer = setTimeout(tellTyping, gap - since); }
     });
     box.addEventListener('keydown', function (event) { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); composer.requestSubmit(); } });
     attachButton.onclick = function () { fileInput.click(); };

@@ -65,7 +65,8 @@ final class ChatServiceProvider extends ModuleServiceProvider
         RateLimiter::for('chat-poll', $both('chat-poll', 60, 1200));
         RateLimiter::for('chat-send', $both('chat-send', 20, 60));
         RateLimiter::for('chat-upload', $both('chat-upload', 6, 20));
-        RateLimiter::for('chat-typing', $both('chat-typing', 30, 300));
+        // With the sneak peek the chat box sends its words at most once a second while somebody types.
+        RateLimiter::for('chat-typing', $both('chat-typing', 75, 600));
         RateLimiter::for('chat-details', $both('chat-details', 6, 15));
         // A call asks twice to start (servers, then the call); while it rings the chat box asks how it stands every second.
         RateLimiter::for('chat-call', $both('chat-call', 8, 30));

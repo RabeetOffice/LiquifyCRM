@@ -150,8 +150,14 @@
             <p class="lq-thread-empty">No messages yet.</p>
         @endforelse
 
-        @if ($visitorTyping)
-            <div class="lq-msg lq-msg-last" wire:key="visitor-typing-{{ now()->timestamp }}" x-data x-init="setTimeout(() => $el.remove(), 6000)"><div class="lq-bubble lq-typing" aria-label="The visitor is typing"><span></span><span></span><span></span></div></div>
+        {{-- The visitor is typing: the dots, or with the sneak peek the words in their box (not sent yet), kept up to date by
+             visitorPeek in app.js. A new key on every refresh gives each drawing a fresh bubble. --}}
+        @if ($visitorTyping || $visitorDraft !== null)
+            <div class="lq-msg lq-msg-last" wire:key="visitor-typing-{{ now()->getTimestampMs() }}" x-data="visitorPeek({ url: @js($peekUrl), text: @js($visitorDraft), typing: @js($visitorTyping) })" x-show="typing || text">
+                <div class="lq-bubble lq-bubble-peek" x-show="text" @if ($visitorDraft === null) style="display: none" @endif><p class="whitespace-pre-wrap" x-text="text">{{ $visitorDraft }}</p></div>
+                <div class="lq-bubble lq-typing" x-show="! text" aria-label="The visitor is typing" @if ($visitorDraft !== null) style="display: none" @endif><span></span><span></span><span></span></div>
+                <span class="lq-bubble-meta lq-peek-meta" x-show="text" @if ($visitorDraft === null) style="display: none" @endif title="What the visitor is writing. They have not sent it yet and may change it."><x-heroicon-m-eye /> <span x-text="typing ? 'Typing… not sent yet' : 'Not sent yet'">{{ $visitorTyping ? 'Typing… not sent yet' : 'Not sent yet' }}</span></span>
+            </div>
         @endif
 
         {{-- What was just typed, until the answer brings the real bubble. Livewire leaves this block alone. --}}

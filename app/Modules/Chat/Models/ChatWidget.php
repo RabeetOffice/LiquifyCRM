@@ -73,6 +73,8 @@ class ChatWidget extends Model
         'rating' => '1',
         // Voice calls from the chat box (1.58.0): a phone button in its header while somebody of the team is here.
         'call' => '1',
+        // Sneak peek (1.66.0): the team sees the words in the visitor's message box before they are sent (ChatTyping).
+        'peek' => '1',
     ];
 
     /** The choices of the customiser, each with the words the screen shows. */
@@ -245,6 +247,12 @@ class ChatWidget extends Model
             'offline_sub' => $this->look('offline_sub'),
             'reply_time' => $this->look('reply_time'),
         ];
+    }
+
+    /** Whether the chat box sends the team the words a visitor is typing, before they send them (sneak peek). */
+    public function peeks(): bool
+    {
+        return $this->look('peek') !== '0';
     }
 
     /** Black or white, whichever reads better on this colour. */

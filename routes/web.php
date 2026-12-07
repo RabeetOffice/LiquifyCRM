@@ -184,6 +184,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/saved-replies', CannedRepliesIndex::class)->name('saved-replies');
         Route::post('/conversations/{conversation}/messages', ConversationMessageController::class)->name('conversations.messages');
         Route::post('/conversations/{conversation}/typing', ConversationTypingController::class)->name('conversations.typing');
+        Route::get('/conversations/{conversation}/typing', [ConversationTypingController::class, 'peek'])->name('conversations.peek');
         Route::get('/realtime', RealtimeTokenController::class)->name('realtime');
         Route::get('/chat-files/{attachment}', [ChatFileController::class, 'team'])->whereNumber('attachment')->name('chat-files.show');
 

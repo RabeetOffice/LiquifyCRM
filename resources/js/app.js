@@ -1771,6 +1771,45 @@ Alpine.data('chatDesk', () => {
     };
 });
 
+// Sneak peek (1.66.0): a website visitor is typing in an open chat. The bubble asks `peek` (ConversationTypingController)
+// about every second for the words in their box, only while they type, and stops (and hides) once they stopped or sent.
+// The chat's own refresh draws a new bubble each time, so an old one checks it is still in the page.
+Alpine.data('visitorPeek', ({ url, text, typing }) => ({
+    text,
+    typing,
+    misses: 0,
+    timer: null,
+    init() {
+        this.next();
+    },
+    destroy() {
+        clearTimeout(this.timer);
+    },
+    next() {
+        clearTimeout(this.timer);
+        // No peek address: the dots hide by themselves, as before.
+        if (! url) {
+            this.timer = setTimeout(() => { this.typing = false; this.text = null; }, 6000);
+            return;
+        }
+        this.timer = setTimeout(() => this.ask(), document.hidden ? 4000 : 1000);
+    },
+    async ask() {
+        if (! this.$el.isConnected) return;
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (! response.ok) throw new Error(String(response.status));
+            const json = await response.json();
+            this.typing = !! json.typing;
+            this.text = typeof json.text === 'string' && json.text !== '' ? json.text : null;
+            this.misses = 0;
+        } catch {
+            if (++this.misses >= 3) { this.typing = false; this.text = null; }
+        }
+        if (this.typing || this.text) this.next();
+    },
+}));
+
 // Saved replies (live chat, 3 Nov 2026): type "/" and the first letters of a shortcut in the message box, pick with
 // the arrow keys and Enter (or the mouse), and the whole reply is in the box, ready to change before it is sent.
 Alpine.data('savedReplies', (replies) => ({

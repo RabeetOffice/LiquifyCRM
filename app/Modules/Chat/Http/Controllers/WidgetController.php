@@ -257,16 +257,22 @@ final class WidgetController
         return response()->json($url === null ? ['enabled' => false] : ['enabled' => true, 'url' => $url, 'refresh_in' => Realtime::refreshInSeconds()])->header('Cache-Control', 'no-store');
     }
 
-    /** The visitor is typing: the team's open chat shows the dots for a few seconds. */
+    /**
+     * The visitor is typing: the team's open chat shows the dots for a few seconds and, when the chat box allows the
+     * sneak peek, the words in the box (`text`, kept a few seconds in the cache only, never stored).
+     */
     public function typing(Request $request): JsonResponse
     {
         [$widget, $visitor] = $this->visitor($request);
         $conversation = VisitorChats::conversationFor($visitor, $widget, false);
 
         if ($conversation !== null) {
+            $text = $request->input('text');
+            $draft = $widget->peeks() && is_string($text) ? $text : null;
+
             $request->boolean('stop')
                 ? ChatTyping::visitorStops((int) $widget->brand_id, (int) $conversation->getKey())
-                : ChatTyping::visitorTypes((int) $widget->brand_id, (int) $conversation->getKey());
+                : ChatTyping::visitorTypes((int) $widget->brand_id, (int) $conversation->getKey(), $draft);
         }
 
         return response()->json(['ok' => true]);
@@ -402,6 +408,8 @@ final class WidgetController
         return [
             // The phone button: when the box offers calls (and a liquify-chat.php on the website is new enough to pass them on).
             'call' => self::callsFor($widget, $request),
+            // Sneak peek: the chat box sends the words in its message box with "typing" (ChatTyping).
+            'peek' => $widget->peeks(),
             'title' => $widget->look('title'),
             'welcome' => $widget->look('welcome'),
             'consent' => $widget->look('consent'),

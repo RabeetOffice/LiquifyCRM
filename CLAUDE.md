@@ -252,6 +252,13 @@ in the document's weekly phases; never skip a phase or silently change the desig
   1.61.0 (user decision, 16 Nov 2026): "Ask for details first" never blocks writing. The frame shows `prechatCard()` and the
   message box together; a visitor's first message or file takes the form away (`dropPrechat()`, which also stops the chat box's
   own "Want a reply by email or phone?" card) and the team asks with "Ask in the chat". The away form still stands alone.
+  1.66.0 (user request, 7 Dec 2026: "see what the visitor is typing"): sneak peek. The frame sends its box's words with
+  `POST /chat/api/typing` (`text`, at most once a second plus once after the last key) when `ChatWidget::peeks()`
+  (`appearance.peek`, default on, designer switch "See what visitors type"; the server ignores `text` when off).
+  `ChatTyping` keeps them in the cache only (`DRAFT_SECONDS` 20, `DRAFT_LIMIT` 1000), never in a table, and drops them on
+  send or an emptied box. The thread's bubble (`visitorPeek` in app.js) asks `GET brand.conversations.peek` (policy `view`)
+  every second only while the visitor types. A visitor with no chat yet (before their first message) is not peeked.
+  The privacy page says so.
   1.60.1: `/chat/widget.js` is `Cache-Control: private, max-age=300`. Never `public`: a brand site's LiteSpeed page cache sits
   in front of liquify-chat.php and kept the old launcher after a deploy (the frame and the API are `no-store`).
 - The assistant, free AI for the team (user request, 16 Nov 2026: "integrate Groq free AI"; user decision: team helpers

@@ -20,6 +20,15 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.66.0',
+        'date' => '2026-12-07',
+        'title' => 'Live chat: see what a visitor is typing',
+        'changes' => [
+            ['new', 'In a website chat you now read the visitor’s words as they type them, before they press Send, in a dashed bubble marked "Typing… not sent yet". It updates about every second and goes away when they send or clear their message.'],
+            ['new', 'Chat boxes › Change › "See what visitors type" switches it on or off for each chat box (on by default). The words are kept a few seconds only and never saved; the privacy page says so.'],
+        ],
+    ],
+    [
         'version' => '1.65.0',
         'date' => '2026-11-27',
         'title' => 'Performance: leaderboard, response speed, activity, conversion and lost reasons',

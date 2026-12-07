@@ -12622,6 +12622,25 @@ button.lq-perday-row:hover {
     .lq-typing span { animation: none; opacity: 0.6; }
 }
 
+/* Sneak peek: the words a website visitor is typing, not sent yet. A dashed, quieter bubble, so it never reads as a message. */
+.lq-bubble.lq-bubble-peek {
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--lq-muted) 55%, transparent);
+    color: var(--lq-muted);
+    font-style: italic;
+}
+
+.lq-peek-meta {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+}
+
+.lq-peek-meta svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
 /* Reply or note, above the box. */
 .lq-composer-modes {
     display: inline-flex;

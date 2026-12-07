@@ -394,6 +394,10 @@
                             <div><strong>Live visitors</strong><span>Every half minute the button tells us which page is open (without anything after a ?), its title and where the person came from. Kept 30 days.</span></div>
                             <button type="button" role="switch" class="lq-switch" :aria-checked="$wire.track ? 'true' : 'false'" x-on:click="$wire.track = !$wire.track" aria-label="Live visitors"></button>
                         </div>
+                        <div class="lq-group-row">
+                            <div><strong>See what visitors type</strong><span>The team reads a visitor's words as they write them, before they press Send. Kept a few seconds only, never saved.</span></div>
+                            <button type="button" role="switch" class="lq-switch" :aria-checked="$wire.peek ? 'true' : 'false'" x-on:click="$wire.peek = !$wire.peek" aria-label="See what visitors type"></button>
+                        </div>
                     </div>
                 </section>
                 <section class="lq-group">
