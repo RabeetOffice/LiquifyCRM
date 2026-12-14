@@ -137,6 +137,10 @@ form.composer textarea:focus{background:var(--field);border-color:var(--a)}
     var started = false, detailsShown = false, detailsDismissed = false, tooltip = null;
     var typingRow = null, lastTyped = 0, closedShown = false, loaded = false;
     var rating = null;
+    // The team's ticks: their newest message here, and up to which one the CRM was told it arrived and was seen.
+    var lastTeam = 0, toldHas = 0, toldSeen = 0;
+    // Seen means shown: the chat is open and its tab is the one in front.
+    function seenNow() { return loaded && open && !document.hidden ? lastTeam : 0; }
 
     // Thumbs up or down for the chat, once the team has answered (and when the brand allows it).
     function showRating() { if (config && config.rating) { $('rate').classList.remove('hidden'); } }
@@ -225,6 +229,7 @@ form.composer textarea:focus{background:var(--field);border-color:var(--a)}
         scroll();
 
         if (m.from !== 'visitor') {
+            lastTeam = Math.max(lastTeam, m.id);
             if (m.from === 'team') { showRating(); }
             if (m.ask === 'details' && visitor && !visitor.has_details) { setTimeout(function () { detailsCard(true); }, 0); }
             if (loaded && (!open || document.hidden)) { chime(); }
@@ -570,8 +575,9 @@ form.composer textarea:focus{background:var(--field);border-color:var(--a)}
         clearTimeout(timer);
         if (!creds) { return; }
 
-        call('GET', '/messages?after=' + lastId + (agent ? '&agent=' + agent.id : '')).then(function (r) {
-            if (r.status === 200) { failures = 0; (r.json.messages || []).forEach(addMessage); setTyping(!!r.json.agent_typing); setClosed(!!r.json.closed); if (typeof r.json.online === 'boolean') { setOnline(r.json.online); } if ('agent' in r.json) { setAgent(r.json.agent); } }
+        var has = lastId, shown = seenNow();
+        call('GET', '/messages?after=' + has + (shown ? '&seen=' + shown : '') + (agent ? '&agent=' + agent.id : '')).then(function (r) {
+            if (r.status === 200) { failures = 0; toldHas = Math.max(toldHas, has); toldSeen = Math.max(toldSeen, shown); (r.json.messages || []).forEach(addMessage); setTyping(!!r.json.agent_typing); setClosed(!!r.json.closed); if (typeof r.json.online === 'boolean') { setOnline(r.json.online); } if ('agent' in r.json) { setAgent(r.json.agent); } }
             else if (r.status === 401 || r.status === 404) { return; }
             else { failures += 1; }
             schedule();
@@ -582,6 +588,8 @@ form.composer textarea:focus{background:var(--field);border-color:var(--a)}
         clearTimeout(timer);
         // While the instant channel is open, asking is only a safety net: the news comes by itself.
         var base = rt.ok ? 30000 : (open && !document.hidden ? 3000 : 20000);
+        // A message of the team arrived or was just seen: say so now, the team is waiting for the tick.
+        if (!failures && (lastTeam > toldHas || seenNow() > toldSeen)) { base = 400; }
         timer = setTimeout(poll, Math.min(60000, base * (1 + failures)));
     }
 

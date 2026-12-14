@@ -7618,6 +7618,43 @@ a.lq-boardbar-item:hover {
     padding-inline: 0.375rem;
 }
 
+/* The team's ticks: one sent, two on the person's side, two blue ones seen (<x-meta::ticks>). */
+.lq-receipt {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: -0.1875rem;
+    color: var(--lq-muted);
+}
+
+.lq-receipt svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.lq-receipt svg + svg {
+    margin-inline-start: -0.5625rem;
+}
+
+.lq-receipt-read {
+    color: var(--lq-info);
+}
+
+.lq-seen {
+    color: var(--lq-info);
+    font-weight: 600;
+}
+
+/* On a bubble that has no line under it, just outside its lower corner. */
+.lq-msg-out .lq-bubble {
+    position: relative;
+}
+
+.lq-receipt-beside {
+    position: absolute;
+    inset-block-end: 0.375rem;
+    inset-inline-end: calc(100% + 0.375rem);
+}
+
 /* The bubble of a message on its way, shown before the answer comes. */
 .lq-thread-pending {
     display: contents;

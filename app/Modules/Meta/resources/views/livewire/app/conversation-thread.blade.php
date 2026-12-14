@@ -7,6 +7,8 @@
         $previousDay = null;
         $channel = $conversation->channelLabel();
         $instagram = $conversation->isInstagram();
+        // The newest message the person saw says when ("Seen 14:32"), wherever it stands in the chat.
+        $lastSeen = $messages->last(fn ($message): bool => $message->isOutbound() && $message->status === \App\Modules\Meta\Enums\MessageStatus::Read);
     @endphp
 
     <header class="lq-thread-head">
@@ -65,25 +67,34 @@
     >
         @forelse ($messages as $index => $message)
             @php
-                $day = $message->created_at?->toDateString();
+                // Times as the person reading them lives them (ViewerTime), the days too.
+                $at = $message->created_at !== null ? \App\Modules\Core\Support\ViewerTime::local($message->created_at) : null;
+                $day = $at?->toDateString();
                 $next = $messages[$index + 1] ?? null;
+                $nextDay = $next?->created_at !== null ? \App\Modules\Core\Support\ViewerTime::local($next->created_at)->toDateString() : null;
                 $failed = $message->status === \App\Modules\Meta\Enums\MessageStatus::Failed;
                 // The last bubble of a run from one side carries the tail and the time.
                 $last = $next === null
                     || $next->isOutbound() !== $message->isOutbound()
-                    || $next->created_at?->toDateString() !== $day
+                    || $nextDay !== $day
                     || $next->sent_by !== $message->sent_by;
+                // Ticks on every message of the team; under the last bubble of a run they stand beside the time.
+                $ticks = $message->isOutbound() && in_array($message->kindOf(), ['text', 'file'], true) && in_array($message->status->value, ['sent', 'delivered', 'read'], true);
+                $isLastSeen = $lastSeen !== null && $lastSeen->is($message);
+                $inMeta = $last || $failed || $isLastSeen || $message->kindOf() === 'note';
+                $hasBubble = ! ($message->isOnlyAttachments() || ($message->kindOf() === 'file' && blank($message->body)));
+                $tickLabel = $message->status === \App\Modules\Meta\Enums\MessageStatus::Read ? $message->seenLabel() : null;
             @endphp
 
             @if ($day !== $previousDay)
                 <div class="lq-thread-day" wire:key="day-{{ $day }}">
-                    <span>{{ match (true) { $message->created_at === null => '', $message->created_at->isToday() => 'Today', $message->created_at->isYesterday() => 'Yesterday', default => $message->created_at->format($message->created_at->isCurrentYear() ? 'l, j F' : 'j F Y') } }}</span>
+                    <span>{{ match (true) { $at === null => '', $at->isToday() => 'Today', $at->isYesterday() => 'Yesterday', default => $at->format($at->isCurrentYear() ? 'l, j F' : 'j F Y') } }}</span>
                 </div>
                 @php $previousDay = $day; @endphp
             @endif
 
             @if ($message->kindOf() === 'event')
-                <div class="lq-thread-event" wire:key="message-{{ $message->getKey() }}" title="{{ $message->created_at?->format('j M Y, H:i') }}">{{ $message->body }} · {{ $message->created_at?->format('H:i') }}</div>
+                <div class="lq-thread-event" wire:key="message-{{ $message->getKey() }}" title="{{ $at?->format('j M Y, H:i') }}">{{ $message->body }} · {{ $at?->format('H:i') }}</div>
                 @continue
             @endif
 
@@ -126,19 +137,31 @@
                     @endforelse
                 @endif
 
-                @unless ($message->isOnlyAttachments() || ($message->kindOf() === 'file' && blank($message->body)))
-                    <div class="lq-bubble" title="{{ $message->created_at?->format('j M Y, H:i') }}">
+                @if ($hasBubble)
+                    <div class="lq-bubble" title="{{ $at?->format('j M Y, H:i') }}">
                         <p class="whitespace-pre-wrap">{{ $message->body }}</p>
+                        @if ($ticks && ! $inMeta)
+                            <x-meta::ticks :status="$message->status" :label="$tickLabel" class="lq-receipt-beside" />
+                        @endif
                     </div>
-                @endunless
-                @if ($last || $failed || $message->kindOf() === 'note')
+                @endif
+                @if ($inMeta || ($ticks && ! $hasBubble))
                     <span class="lq-bubble-meta">
-                        @if ($isLiveChat && $message->isOutbound())
-                            {{ $message->sender?->name ?? ($message->sender_type === 'ai' ? 'Virtual assistant' : 'Team') }} · {{ $message->created_at?->format('H:i') }}
+                        @if (! $last && ! $failed && $message->kindOf() !== 'note')
+                            {{-- In the middle of a run: the ticks alone, the name and the time stand under its last bubble. --}}
+                        @elseif ($isLiveChat && $message->isOutbound())
+                            {{ $message->sender?->name ?? ($message->sender_type === 'ai' ? 'Virtual assistant' : 'Team') }} · {{ $at?->format('H:i') }}
                         @elseif ($message->isOutbound())
-                            {{ $message->isFromFacebook() ? ($instagram ? 'Sent on Instagram' : 'Sent on Facebook') : ($message->sender?->name ?? 'Team') }} · {{ $message->created_at?->format('H:i') }} · {{ $message->status->getLabel() }}
+                            {{ $message->isFromFacebook() ? ($instagram ? 'Sent on Instagram' : 'Sent on Facebook') : ($message->sender?->name ?? 'Team') }} · {{ $at?->format('H:i') }}@unless ($ticks) · {{ $message->status->getLabel() }}@endunless
+
                         @else
-                            {{ $message->created_at?->format('H:i') }}
+                            {{ $at?->format('H:i') }}
+                        @endif
+                        @if ($ticks)
+                            <x-meta::ticks :status="$message->status" :label="$tickLabel" />
+                        @endif
+                        @if ($isLastSeen)
+                            <span class="lq-seen">{{ $message->seenLabel() }}</span>
                         @endif
                     </span>
                 @endif

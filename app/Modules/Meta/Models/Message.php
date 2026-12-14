@@ -7,6 +7,7 @@ namespace App\Modules\Meta\Models;
 use App\Modules\Auth\Models\User;
 use App\Modules\Chat\Models\ChatAttachment;
 use App\Modules\Core\Support\Live;
+use App\Modules\Core\Support\ViewerTime;
 use App\Modules\Meta\Enums\MessageStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $error
  * @property int|null $sent_by
  * @property array<string, mixed>|null $raw
+ * @property CarbonImmutable|null $seen_at when the person saw it (MessageReceipts)
  * @property CarbonImmutable|null $created_at
  * @property-read Conversation $conversation
  */
@@ -46,6 +48,7 @@ class Message extends Model
         return [
             'status' => MessageStatus::class,
             'raw' => 'array',
+            'seen_at' => 'immutable_datetime',
         ];
     }
 
@@ -89,6 +92,19 @@ class Message extends Model
     public function kindOf(): string
     {
         return (string) ($this->getAttributes()['kind'] ?? 'text');
+    }
+
+    /** "Seen 14:32" in the viewer's own time, with the day when that was another one; only "Seen" while the moment is not known. */
+    public function seenLabel(): string
+    {
+        // The column comes with the update of 1.67.0.
+        if (! isset($this->getAttributes()['seen_at']) || $this->seen_at === null) {
+            return 'Seen';
+        }
+
+        $at = ViewerTime::local($this->seen_at);
+
+        return 'Seen '.$at->format($this->created_at !== null && $at->toDateString() === ViewerTime::local($this->created_at)->toDateString() ? 'H:i' : 'j M, H:i');
     }
 
     /** A reply the team wrote on Facebook or Instagram itself, not in LiquifyCRM: it arrived as an echo, so nobody here sent it. */

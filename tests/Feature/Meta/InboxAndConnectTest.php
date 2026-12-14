@@ -177,7 +177,7 @@ it('sends a reply inside the 24-hour window and logs it on the lead', function (
     Http::assertSent(fn (Request $request): bool => $request['recipient']['id'] === '777' && $request['message']['text'] === 'Hello Amy, packages start at 499.' && $request->hasHeader('Authorization', 'Bearer page-token'));
 
     UpdateMessageReceipts::dispatchSync('111', '777', 'read', (int) (now()->addMinute()->getTimestamp() * 1000));
-    expect($message->refresh()->status)->toBe(MessageStatus::Read);
+    expect($message->refresh()->status)->toBe(MessageStatus::Read)->and($message->seen_at)->not->toBeNull();
 });
 
 it('refuses a reply once the 24-hour window has closed', function (): void {

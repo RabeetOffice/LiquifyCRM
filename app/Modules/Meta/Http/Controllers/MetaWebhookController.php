@@ -71,9 +71,9 @@ final class MetaWebhookController
                     $mid = (string) ($item['message']['mid'] ?? $item['postback']['mid'] ?? '');
                     $this->store(ProcessMetaEvent::MESSAGE, $mid !== '' ? $mid : null, ['page_id' => $pageId, ...$item]);
                 } elseif (isset($item['delivery']['watermark'])) {
-                    UpdateMessageReceipts::dispatch($pageId, $psid, 'delivered', (int) $item['delivery']['watermark']);
+                    $this->receipt(new UpdateMessageReceipts($pageId, $psid, 'delivered', (int) $item['delivery']['watermark']));
                 } elseif (isset($item['read']['watermark'])) {
-                    UpdateMessageReceipts::dispatch($pageId, $psid, 'read', (int) $item['read']['watermark']);
+                    $this->receipt(new UpdateMessageReceipts($pageId, $psid, 'read', (int) $item['read']['watermark'], seenAtMs: isset($item['timestamp']) ? (int) $item['timestamp'] : null));
                 }
             }
         }
@@ -120,10 +120,20 @@ final class MetaWebhookController
                     $this->store(ProcessMetaEvent::INSTAGRAM, 'referral:'.$contact.':'.(string) ($item['timestamp'] ?? ''), ['instagram_id' => $accountId, ...$item]);
                 } elseif (isset($item['read']) && isset($item['timestamp'])) {
                     // Instagram names the message that was seen, not a watermark: everything sent until then has been seen.
-                    UpdateMessageReceipts::dispatch($accountId, $contact, 'read', (int) $item['timestamp'], instagram: true);
+                    $this->receipt(new UpdateMessageReceipts($accountId, $contact, 'read', (int) $item['timestamp'], instagram: true));
                 }
             }
         }
+    }
+
+    /**
+     * The tick moves right after the answer, not at the scheduler's next minute. The same job also goes on the queue: a
+     * receipt can arrive before the reply it is about is marked as sent, and then the second run finds it.
+     */
+    private function receipt(UpdateMessageReceipts $job): void
+    {
+        RunSoon::dispatch($job);
+        dispatch(clone $job);
     }
 
     /**

@@ -259,6 +259,14 @@ in the document's weekly phases; never skip a phase or silently change the desig
   send or an emptied box. The thread's bubble (`visitorPeek` in app.js) asks `GET brand.conversations.peek` (policy `view`)
   every second only while the visitor types. A visitor with no chat yet (before their first message) is not peeked.
   The privacy page says so.
+  1.67.0 (user request, 11 Dec 2026: double ticks and "Seen", team side only, user decision: the visitor never sees ticks):
+  `MessageReceipts` (Meta/Support) is the only code that moves `messages.status` to delivered / read (forward only, then
+  `Live::touchChat`, because a mass update fires no model event) and sets `messages.seen_at` (behind `ready()`; ticks work without
+  it). Website chat: the chat box's `GET messages` carries `after` (it has them: delivered) and `seen` (shown while the chat is open
+  and its tab in front: read); a query value, not a new address, so an older liquify-chat.php passes it. Messenger / Instagram: the
+  webhook's `receipt()` runs `UpdateMessageReceipts` through RunSoon and again on the queue (a receipt can beat the reply's own
+  "sent"). Drawn by `<x-meta::ticks>` (`lq-receipt`; `lq-ticks` is a list of check marks, do not reuse). Times inside a thread
+  are the viewer's (`ViewerTime::local`). Tests: `MessageReceiptsTest`.
   1.60.1: `/chat/widget.js` is `Cache-Control: private, max-age=300`. Never `public`: a brand site's LiteSpeed page cache sits
   in front of liquify-chat.php and kept the old launcher after a deploy (the frame and the API are `no-store`).
 - The assistant, free AI for the team (user request, 16 Nov 2026: "integrate Groq free AI"; user decision: team helpers

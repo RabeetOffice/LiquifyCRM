@@ -20,6 +20,18 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.67.0',
+        'date' => '2026-12-14',
+        'title' => 'Chats: ticks and Seen',
+        'changes' => [
+            ['new', 'Every message you send in a chat now shows ticks, on website chats, Messenger and Instagram: one grey tick when it was sent, two grey ticks when it reached the person, two blue ticks when they saw it.'],
+            ['new', 'Under the last message the person saw you read when, for example "Seen 14:32".'],
+            ['new', 'On a website chat, Seen means the visitor really had it in front of them: the chat box open and its tab showing. The visitor does not see whether you read their messages.'],
+            ['fixed', 'The times inside a chat are now in your own time zone; they were in UTC.'],
+            ['improved', 'Delivered and Seen from Messenger and Instagram show within seconds; they used to take up to a minute. Instagram tells only Seen, never delivered.'],
+        ],
+    ],
+    [
         'version' => '1.66.0',
         'date' => '2026-12-07',
         'title' => 'Live chat: see what a visitor is typing',

@@ -6,9 +6,9 @@ namespace App\Modules\Meta\Jobs;
 
 use App\Modules\Meta\Enums\MessageStatus;
 use App\Modules\Meta\Models\Conversation;
-use App\Modules\Meta\Models\Message;
 use App\Modules\Meta\Models\MetaSource;
 use App\Modules\Meta\Support\Instagram;
+use App\Modules\Meta\Support\MessageReceipts;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -29,6 +29,7 @@ final class UpdateMessageReceipts implements ShouldQueue
         public readonly string $state,
         public readonly int $watermarkMs,
         public readonly bool $instagram = false,
+        public readonly ?int $seenAtMs = null,
     ) {}
 
     public function handle(): void
@@ -45,21 +46,22 @@ final class UpdateMessageReceipts implements ShouldQueue
             return;
         }
 
-        $conversationId = Conversation::query()->acrossBrands()
+        $conversation = Conversation::query()->acrossBrands()
             ->where('meta_source_id', $pageKey)
             ->where('channel', $this->instagram ? Conversation::CHANNEL_INSTAGRAM : Conversation::CHANNEL_MESSENGER)
             ->where('contact_external_id', $this->psid)
-            ->value('id');
+            ->first();
 
-        if ($conversationId === null) {
+        if ($conversation === null) {
             return;
         }
 
-        Message::query()
-            ->where('conversation_id', $conversationId)
-            ->where('direction', Message::OUT)
-            ->whereIn('status', $status === MessageStatus::Read ? [MessageStatus::Sent->value, MessageStatus::Delivered->value] : [MessageStatus::Sent->value])
-            ->where('created_at', '<=', CarbonImmutable::createFromTimestampMs($this->watermarkMs)->addSeconds(5))
-            ->update(['status' => $status->value]);
+        // The watermark is the last message that was read; when it was read is the event's own time.
+        MessageReceipts::until(
+            $conversation,
+            $status,
+            CarbonImmutable::createFromTimestampMs($this->watermarkMs)->addSeconds(5),
+            CarbonImmutable::createFromTimestampMs($this->seenAtMs ?? $this->watermarkMs),
+        );
     }
 }

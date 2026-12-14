@@ -30,7 +30,9 @@ use App\Modules\Chat\Support\VisitorChats;
 use App\Modules\Chat\Support\VisitorToken;
 use App\Modules\Chat\Support\VisitSource;
 use App\Modules\Core\Support\CurrentBrand;
+use App\Modules\Meta\Enums\MessageStatus;
 use App\Modules\Meta\Models\Conversation;
+use App\Modules\Meta\Support\MessageReceipts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -220,6 +222,21 @@ final class WidgetController
 
         $conversation = VisitorChats::conversationFor($visitor, $widget, false);
         $visitor->forceFill(['last_seen_at' => now()])->saveQuietly();
+
+        // The team's ticks: the chat box has everything up to `after`, and showed everything up to `seen` while it was open
+        // and in front of the visitor. Part of this question on purpose: an older liquify-chat.php passes no new address on.
+        if ($conversation !== null) {
+            $seen = $request->integer('seen');
+            $has = max($request->integer('after'), $seen);
+
+            if ($seen > 0) {
+                MessageReceipts::upTo($conversation, MessageStatus::Read, $seen);
+            }
+
+            if ($has > $seen) {
+                MessageReceipts::upTo($conversation, MessageStatus::Delivered, $has);
+            }
+        }
 
         return response()->json([
             'messages' => $conversation !== null ? VisitorChats::messages($conversation, (int) $request->query('after', 0)) : [],
