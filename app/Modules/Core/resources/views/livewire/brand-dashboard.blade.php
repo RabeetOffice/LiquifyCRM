@@ -7,53 +7,94 @@
         </x-slot:actions>
     </x-ui.page-header>
 
+    @if ($gmail !== null)
+        @php
+            $gmailBack = '/'.ltrim(parse_url(route('brand.dashboard', ['brand' => $brand->slug]), PHP_URL_PATH) ?: '', '/');
+            $gmailConnect = route('mail.google.connect', ['back' => $gmailBack]);
+            $gmailNotice = $gmail['notice'];
+        @endphp
+        @if ($gmailNotice !== null && $gmail['state'] === 'connected')
+            <div class="lq-mailcta lq-mailcta-done" role="status">
+                <span class="lq-mailcta-icon"><x-heroicon-m-check /></span>
+                <div class="lq-mailcta-text">
+                    <p class="lq-mailcta-title">Gmail connected</p>
+                    <p class="lq-mailcta-desc">{{ $gmailNotice['message'] ?? '' }}</p>
+                </div>
+            </div>
+        @else
+            <section class="lq-mailcta" aria-labelledby="lq-mailcta-title"
+                x-data="{ hidden: false, key: 'lq_gmail_banner:{{ $user->getKey() }}', init() { const until = Number(localStorage.getItem(this.key) || 0); this.hidden = {{ $gmail['state'] === 'connect' && $gmailNotice === null ? 'true' : 'false' }} && until > Date.now(); }, later() { localStorage.setItem(this.key, String(Date.now() + 3 * 86400000)); this.hidden = true; } }"
+                x-show="! hidden" x-cloak>
+                <span class="lq-mailcta-icon lq-mailcta-gmail"><x-ui.brand-icon name="gmail" /></span>
+                <div class="lq-mailcta-text">
+                    @if ($gmail['state'] === 'reconnect')
+                        <p id="lq-mailcta-title" class="lq-mailcta-title">Connect your Gmail again</p>
+                        <p class="lq-mailcta-desc">Google stopped letting LiquifyCRM send from {{ $gmail['address'] }}. One click puts it back.</p>
+                    @else
+                        <p id="lq-mailcta-title" class="lq-mailcta-title"><span class="lq-mailcta-new">New</span> Email your leads and clients from your own Gmail</p>
+                        <p class="lq-mailcta-desc">Connect your work Gmail once. Every email you send from a lead or client goes out from your address and stays on their record for the whole team.</p>
+                    @endif
+                    @if ($gmailNotice !== null)
+                        <p @class(['lq-mailcta-error', 'lq-mailcta-warn' => ($gmailNotice['type'] ?? '') === 'warning'])>{{ $gmailNotice['message'] ?? '' }}</p>
+                    @endif
+                </div>
+                <div class="lq-mailcta-actions">
+                    <a href="{{ $gmailConnect }}" class="lq-btn lq-btn-secondary lq-mailcta-btn">
+                        <x-ui.brand-icon name="gmail" /> {{ $gmail['state'] === 'reconnect' ? 'Connect again' : 'Connect Gmail' }}
+                    </a>
+                    @if ($gmail['state'] === 'connect')
+                        <button type="button" class="lq-mailcta-later" x-on:click="later()">Later</button>
+                    @endif
+                </div>
+            </section>
+        @endif
+    @endif
+
     @if ($checklist !== null && $checklist['done'] < $checklist['total'])
+        @php $nextStep = collect($checklist['steps'])->search(fn (array $step): bool => ! $step['done'] && blank($step['soon'])); @endphp
         <section class="lq-setup" aria-labelledby="lq-setup-title">
-            <div class="min-w-0">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 id="lq-setup-title" class="lq-card-title">Set up {{ $brand->name }}</h2>
-                        <p class="lq-card-desc">Each step ticks itself when it is finished.</p>
-                    </div>
-                    <span class="lq-pill lq-pill-orange lq-tabular">{{ $checklist['done'] }} of {{ $checklist['total'] }} done</span>
+            <header class="lq-setup-head">
+                <div class="lq-setup-ring" style="--lq-ring: {{ $checklist['percent'] }}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $checklist['percent'] }}" aria-label="Setup progress">
+                    <span class="lq-tabular">{{ $checklist['percent'] }}%</span>
                 </div>
-
-                <div class="lq-progress my-4" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $checklist['percent'] }}" aria-label="Setup progress">
-                    <div class="lq-progress-bar" style="width: {{ $checklist['percent'] }}%"></div>
+                <div class="min-w-0 flex-1">
+                    <h2 id="lq-setup-title" class="lq-card-title">Set up {{ $brand->name }}</h2>
+                    <p class="lq-card-desc">{{ $checklist['done'] }} of {{ $checklist['total'] }} steps done. Each one ticks itself when it is finished.</p>
                 </div>
+            </header>
 
-                <ol class="lq-steps">
-                    @foreach ($checklist['steps'] as $step)
-                        <li @class(['lq-step', 'lq-step-done' => $step['done'], 'lq-step-soon' => filled($step['soon'])])>
-                            <span class="lq-step-mark" aria-hidden="true">
-                                @if ($step['done'])
-                                    <x-heroicon-m-check />
-                                @else
-                                    {{ $loop->iteration }}
-                                @endif
-                            </span>
-                            <div class="lq-step-body">
-                                <div class="lq-step-title">
-                                    <span>{{ $step['title'] }}</span>
-                                    @if ($step['soon'])
-                                        <span class="lq-pill">Coming in {{ $step['soon'] }}</span>
-                                    @endif
-                                </div>
-                                <p class="lq-step-desc">{{ $step['description'] }}</p>
-                            </div>
-                            @if ($step['url'])
-                                <div class="self-center">
-                                    <x-ui.button size="sm" :href="$step['url']">{{ $step['done'] ? 'View' : 'Open' }}</x-ui.button>
-                                </div>
+            <ol class="lq-setup-grid">
+                @foreach ($checklist['steps'] as $i => $step)
+                    <li @class(['lq-setup-step', 'lq-setup-step-done' => $step['done'], 'lq-setup-step-next' => $i === $nextStep, 'lq-step-soon' => filled($step['soon'])])>
+                        <span class="lq-step-mark" aria-hidden="true">
+                            @if ($step['done'])
+                                <x-heroicon-m-check />
+                            @else
+                                {{ $loop->iteration }}
                             @endif
-                        </li>
-                    @endforeach
-                </ol>
-            </div>
-
-            <div class="lq-setup-art" aria-hidden="true">
-                <img src="{{ asset('images/brand/onboarding-welcome.webp') }}" alt="" loading="lazy" width="1200" height="800">
-            </div>
+                        </span>
+                        <div class="lq-step-body">
+                            <div class="lq-step-title">
+                                <span>{{ $step['title'] }}</span>
+                                @if ($i === $nextStep)
+                                    <span class="lq-pill lq-pill-orange">Next</span>
+                                @endif
+                                @if ($step['soon'])
+                                    <span class="lq-pill">Coming in {{ $step['soon'] }}</span>
+                                @endif
+                            </div>
+                            <p class="lq-step-desc">{{ $step['description'] }}</p>
+                        </div>
+                        @if ($step['url'])
+                            @if ($step['done'])
+                                <a href="{{ $step['url'] }}" class="lq-setup-view" wire:navigate aria-label="View: {{ $step['title'] }}"><x-heroicon-m-chevron-right /></a>
+                            @else
+                                <x-ui.button size="sm" :href="$step['url']">Open</x-ui.button>
+                            @endif
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
         </section>
     @endif
 

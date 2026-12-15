@@ -18,6 +18,8 @@ use App\Modules\Leads\Models\LeadStatus;
 use App\Modules\Leads\Models\Task;
 use App\Modules\Leads\Support\AssignableAgents;
 use App\Modules\Leads\Support\LeadInsights;
+use App\Modules\Mail\Models\MailAccount;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Sales\Support\CareTeams;
 use App\Modules\Sites\Support\LeadSites;
 use Illuminate\Contracts\View\View;
@@ -161,6 +163,7 @@ final class BrandDashboard extends Component
             'agent' => $agent,
             'team' => $team,
             'checklist' => $user->isGlobalAdmin() ? SetupChecklist::for($this->brand) : null,
+            'gmail' => $this->gmail($user),
             'todayCount' => $todayCount,
             'todayDelta' => $this->delta($todayCount, $yesterdayCount),
             'weekCount' => $weekCount,
@@ -250,5 +253,32 @@ final class BrandDashboard extends Component
         $user = auth()->user();
 
         return $user;
+    }
+
+    /**
+     * The "connect your Gmail" banner: for everybody until their mailbox is
+     * connected (or needs connecting again), and the answer after Google.
+     *
+     * @return array{state: string, address: ?string, notice: mixed}|null
+     */
+    private function gmail(User $user): ?array
+    {
+        if (! Gmail::enabled()) {
+            return null;
+        }
+
+        $account = Gmail::accountOf($user);
+        $notice = session('gmail_notice');
+        $state = match (true) {
+            $account === null => 'connect',
+            $account->status === MailAccount::RECONNECT => 'reconnect',
+            default => 'connected',
+        };
+
+        if ($state === 'connected' && ! is_array($notice)) {
+            return null;
+        }
+
+        return ['state' => $state, 'address' => $account?->address, 'notice' => is_array($notice) ? $notice : null];
     }
 }

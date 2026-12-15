@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Activity\Models\Activity;
 use App\Modules\Auth\Livewire\Profile;
+use App\Modules\Core\Livewire\BrandDashboard;
 use App\Modules\Leads\Actions\DeleteLeadForever;
 use App\Modules\Leads\Actions\MergeLeads;
 use App\Modules\Leads\Livewire\App\LeadPanel;
@@ -369,3 +370,31 @@ it('names Google on the privacy page and lists the connected people for Admins',
         ->assertSee(route('mail.google.callback'))
         ->assertSee('farah@ukpublishinghouse.co.uk');
 });
+
+it('asks everybody on the brand dashboard to connect, and comes back there after Google', function (): void {
+    $dashboard = '/b/'.$this->brand->slug;
+
+    Livewire::actingAs($this->agent)->test(BrandDashboard::class, ['brand' => $this->brand])
+        ->assertSee('Email your leads and clients from your own Gmail')->assertSee('Connect Gmail');
+
+    $this->actingAs($this->agent)->get('/mail/google/connect?back='.urlencode($dashboard))->assertRedirect();
+    $started = session('gmail_oauth');
+    expect($started['back'])->toBe($dashboard);
+
+    googleSignsIn('sami@ukpublishinghouse.co.uk');
+    $this->get('/mail/google/callback?state='.$started['state'].'&code=4/abc')->assertRedirect($dashboard);
+
+    // Connected: the banner is gone for good.
+    Livewire::actingAs($this->agent)->test(BrandDashboard::class, ['brand' => $this->brand])
+        ->assertDontSee('Email your leads and clients from your own Gmail');
+
+    // Google took access back: the banner asks again.
+    MailAccount::query()->update(['status' => MailAccount::RECONNECT]);
+    Livewire::actingAs($this->agent)->test(BrandDashboard::class, ['brand' => $this->brand])->assertSee('Connect your Gmail again');
+});
+
+it('never sends anybody back to another website after Google', function (string $back): void {
+    $this->actingAs($this->agent)->get('/mail/google/connect?back='.urlencode($back))->assertRedirect();
+
+    expect(session('gmail_oauth')['back'])->toBeNull();
+})->with(['https://evil.example/b/x', '//evil.example/b', '/\\evil.example', 'javascript:alert(1)', '/b/x?next=https://evil.example']);

@@ -2568,18 +2568,227 @@ a.lq-stat:hover .lq-stat-link svg {
 /* -------------------------------------------------------- setup checklist */
 
 .lq-setup {
-    display: grid;
-    gap: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
     padding: 1.5rem;
     border-radius: var(--lq-radius-card);
-    background-color: var(--lq-surface);
+    background: var(--lq-card);
     box-shadow: var(--lq-shadow-card), 0 0 0 1px var(--lq-hairline);
 }
 
-@media (min-width: 1024px) {
-    .lq-setup {
-        grid-template-columns: minmax(0, 1fr) 18rem;
-    }
+.lq-setup-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.lq-setup-ring {
+    --lq-ring: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
+    background: conic-gradient(var(--lq-orange) calc(var(--lq-ring) * 1%), var(--lq-orange-tint) 0);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.lq-setup-ring::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: inherit;
+    background: var(--lq-surface);
+}
+
+.lq-setup-ring span {
+    position: relative;
+}
+
+.lq-setup-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.lq-setup-step {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.875rem 1rem;
+    border-radius: var(--lq-radius-inner);
+    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lq-hairline);
+    transition: box-shadow 160ms var(--lq-ease), background-color 160ms var(--lq-ease);
+}
+
+.lq-setup-step .lq-step-mark {
+    margin-top: 0;
+}
+
+.lq-setup-step .lq-step-title {
+    font-size: 0.875rem;
+}
+
+.lq-setup-step .lq-step-desc {
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lq-setup-step-done .lq-step-title {
+    color: var(--lq-muted);
+}
+
+.lq-setup-step-next {
+    background: color-mix(in srgb, var(--lq-orange) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-orange) 45%, transparent);
+}
+
+.lq-setup-view {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    color: var(--lq-muted);
+    transition: background-color 160ms var(--lq-ease), color 160ms var(--lq-ease);
+}
+
+.lq-setup-view:hover {
+    background: color-mix(in srgb, var(--lq-ink) 7%, transparent);
+    color: var(--lq-ink);
+}
+
+.lq-setup-view svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+/* The "connect your Gmail" banner at the top of a brand's dashboard. */
+.lq-mailcta {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.25rem;
+    padding: 1.125rem 1.5rem;
+    border-radius: var(--lq-radius-card);
+    overflow: hidden;
+    background:
+        radial-gradient(120% 180% at 0% 0%, color-mix(in srgb, #ea4335 14%, transparent), transparent 55%),
+        radial-gradient(90% 160% at 100% 100%, color-mix(in srgb, #4285f4 14%, transparent), transparent 60%),
+        var(--lq-card);
+    box-shadow: var(--lq-shadow-card), 0 0 0 1px var(--lq-hairline);
+    animation: lq-mailcta-in 320ms var(--lq-ease) both;
+}
+
+@keyframes lq-mailcta-in {
+    from { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lq-mailcta { animation: none; }
+}
+
+.lq-mailcta-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+
+.lq-mailcta-gmail {
+    color: #ea4335;
+}
+
+.lq-mailcta-icon svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.lq-mailcta-done .lq-mailcta-icon {
+    background: var(--lq-success);
+    color: #fff;
+}
+
+.lq-mailcta-text {
+    flex: 1 1 22rem;
+    min-width: 0;
+}
+
+.lq-mailcta-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.lq-mailcta-new {
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--lq-orange);
+    color: var(--lq-on-orange);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.lq-mailcta-desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--lq-muted);
+}
+
+.lq-mailcta-error {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--lq-danger);
+}
+
+.lq-mailcta-warn {
+    color: var(--lq-warning);
+}
+
+.lq-mailcta-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lq-mailcta-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.lq-mailcta-later {
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    color: var(--lq-muted);
+}
+
+.lq-mailcta-later:hover {
+    background: color-mix(in srgb, var(--lq-ink) 6%, transparent);
+    color: var(--lq-ink);
 }
 
 .lq-progress {
@@ -2668,28 +2877,6 @@ a.lq-stat:hover .lq-stat-link svg {
     margin: 0.125rem 0 0;
     font-size: 0.875rem;
     color: var(--lq-muted);
-}
-
-.lq-setup-art {
-    display: none;
-}
-
-@media (min-width: 1024px) {
-    .lq-setup-art {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        border-radius: 12px;
-        background: #fff4ed;
-        overflow: hidden;
-    }
-}
-
-.lq-setup-art img {
-    width: 100%;
-    height: auto;
-    mix-blend-mode: multiply;
 }
 
 /* ------------------------------------------------------------- utilities */

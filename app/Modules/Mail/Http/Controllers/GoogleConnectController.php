@@ -31,7 +31,7 @@ final class GoogleConnectController
         $state = Str::random(40);
         $verifier = Str::random(64);
 
-        $request->session()->put(self::SESSION, ['state' => $state, 'verifier' => $verifier, 'at' => now()->getTimestamp(), 'user' => $user->getKey()]);
+        $request->session()->put(self::SESSION, ['state' => $state, 'verifier' => $verifier, 'at' => now()->getTimestamp(), 'user' => $user->getKey(), 'back' => self::backPath($request->query('back'))]);
 
         return redirect()->away(GoogleOAuth::authUrl($state, $verifier, Gmail::accountOf($user)->address ?? $user->email));
     }
@@ -43,7 +43,7 @@ final class GoogleConnectController
         /** @var User $user */
         $user = $request->user();
         $started = $request->session()->pull(self::SESSION);
-        $back = redirect()->to(route('profile').'#email');
+        $back = redirect()->to(is_array($started) && is_string($started['back'] ?? null) ? $started['back'] : route('profile').'#email');
 
         $fresh = is_array($started)
             && is_string($started['state'] ?? null)
@@ -66,5 +66,18 @@ final class GoogleConnectController
         }
 
         return $back->with('gmail_notice', ['type' => 'success', 'message' => $account->address.' is connected. Emails you send from LiquifyCRM go out from it.']);
+    }
+
+    /**
+     * Where to come back to (the brand dashboard's banner): only a path of this
+     * site, never another address.
+     */
+    private static function backPath(mixed $back): ?string
+    {
+        if (! is_string($back) || preg_match('#^/(?![/\\\\])[A-Za-z0-9/_\-]*$#', $back) !== 1) {
+            return null;
+        }
+
+        return $back;
     }
 }
