@@ -9,6 +9,11 @@ use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Livewire\Concerns\WithConfirmation;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Mail\Livewire\Concerns\SendsEmails;
+use App\Modules\Mail\Models\EmailThread;
+use App\Modules\Mail\Models\MailAccount;
+use App\Modules\Mail\Support\EmailHistory;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Sales\Actions\AssignClient;
 use App\Modules\Sales\Actions\CloseClient;
 use App\Modules\Sales\Actions\CorrectSale;
@@ -53,6 +58,7 @@ final class ClientShow extends Component
     use ChoosesSaleCurrency;
     use CreatesInvoices;
     use RecordsPayments;
+    use SendsEmails;
     use WithConfirmation;
     use WithFileUploads;
     use WithToasts;
@@ -533,6 +539,16 @@ final class ClientShow extends Component
         $this->client->refresh();
     }
 
+    protected function emailAbout(): Client
+    {
+        return $this->client->refresh();
+    }
+
+    protected function emailSent(): void
+    {
+        $this->tab = 'emails';
+    }
+
     protected function invoiceCreated(): void
     {
         $this->client->refresh();
@@ -589,6 +605,8 @@ final class ClientShow extends Component
                 'due' => (float) $sales->sum(fn (Sale $sale): float => $sale->due()),
             ],
             'paymentsReady' => SalePayments::ready(),
+            // Gmail (docs/GMAIL_PLAN.md): the emails with this client and its enquiries, and Email.
+            'emails' => $this->emails($care, $leads),
             'brandCurrency' => $this->brand->currency,
             'currencyOptions' => $this->showUpsell ? $this->dealCurrencyOptions($this->brand->currency) : [],
             'leads' => $leads,
@@ -615,6 +633,33 @@ final class ClientShow extends Component
     }
 
     // -------------------------------------------------------------- internals
+
+    /**
+     * @param  Collection<int, Lead>  $leads
+     * @return array{shown: bool, can: bool, threads: Collection<int, EmailThread>, from: ?string, reconnect: bool, to: string, name: string, draftKey: string}|null
+     */
+    private function emails(bool $care, Collection $leads): ?array
+    {
+        if (! Gmail::ready()) {
+            return null;
+        }
+
+        $user = $this->user();
+        $threads = EmailHistory::forClient($this->client, $user, $care, $leads->modelKeys(), $leads->filter(fn (Lead $lead): bool => $user->can('update', $lead))->modelKeys());
+        $can = $this->canEmail($this->client);
+        $account = $can ? Gmail::accountOf($this->user()) : null;
+
+        return [
+            'shown' => $can || $threads->isNotEmpty(),
+            'can' => $can,
+            'threads' => $threads,
+            'from' => $account?->address,
+            'reconnect' => $account !== null && $account->status === MailAccount::RECONNECT,
+            'to' => $can ? (string) $this->client->email : '',
+            'name' => $this->client->name,
+            'draftKey' => 'email:'.$this->user()->getKey().':client:'.$this->client->getKey(),
+        ];
+    }
 
     /**
      * The client's story, oldest first: each sale with the total so far, the

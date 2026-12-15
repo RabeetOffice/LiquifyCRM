@@ -45,6 +45,9 @@
                 <x-ui.badge color="danger">{{ $failedCount }} failed</x-ui.badge>
             @endif
         </button>
+        <button type="button" role="tab" wire:click="$set('tab', 'gmail')" @class(['lq-tab', 'lq-tab-active' => $tab === 'gmail'])>
+            <x-ui.brand-icon name="gmail" class="h-4 w-4" /> Gmail
+        </button>
     </div>
 
     @if ($notice)
@@ -321,6 +324,11 @@
                 </div>
             @endif
         </x-ui.card>
+    @endif
+
+    {{-- ================================================================ Gmail --}}
+    @if ($tab === 'gmail')
+        @include('mail::partials.integration', $gmail)
     @endif
 
     {{-- ================================================================ Received --}}

@@ -8,6 +8,7 @@ use App\Modules\Chat\ChatServiceProvider;
 use App\Modules\Core\CoreServiceProvider;
 use App\Modules\Departments\DepartmentsServiceProvider;
 use App\Modules\Leads\LeadsServiceProvider;
+use App\Modules\Mail\MailServiceProvider;
 use App\Modules\Meta\MetaServiceProvider;
 use App\Modules\Resources\ResourcesServiceProvider;
 use App\Modules\Sales\SalesServiceProvider;
@@ -29,6 +30,7 @@ return [
     ChatServiceProvider::class,
     SalesServiceProvider::class,
     ResourcesServiceProvider::class,
+    MailServiceProvider::class,
     ActivityServiceProvider::class,
     SystemServiceProvider::class,
 ];

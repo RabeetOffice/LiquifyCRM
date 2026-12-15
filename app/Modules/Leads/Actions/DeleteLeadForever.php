@@ -11,6 +11,8 @@ use App\Modules\Chat\Support\ChatErasure;
 use App\Modules\Core\Support\Audit;
 use App\Modules\Core\Support\DashboardCache;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Mail\Models\EmailThread;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Models\Conversation;
 use App\Modules\Sales\Models\Client;
 use App\Modules\Sales\Models\ClientFile;
@@ -123,6 +125,15 @@ final class DeleteLeadForever
         ChatErasure::eraseVisitorsOf((int) $lead->getKey());
 
         InboundEvent::query()->where('lead_id', $lead->getKey())->delete();
+
+        // Emails with the person (Gmail): a client keeps the ones that are also its own, the rest go.
+        if (Gmail::ready()) {
+            if ($client !== null) {
+                EmailThread::query()->forBrand($brandId)->where('lead_id', $lead->getKey())->where('client_id', $client->getKey())->update(['lead_id' => null]);
+            }
+
+            EmailThread::query()->forBrand($brandId)->where('lead_id', $lead->getKey())->delete();
+        }
 
         // Bell entries that name the person and link to the lead.
         $slug = Brand::withTrashed()->whereKey($brandId)->value('slug');

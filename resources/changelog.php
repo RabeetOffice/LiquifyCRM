@@ -20,6 +20,19 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.68.0',
+        'date' => '2026-12-15',
+        'title' => 'Gmail: email leads and clients from your own Gmail',
+        'changes' => [
+            ['new', 'Profile › Email › Connect Gmail: sign in once with your work Gmail on Google\'s own page. LiquifyCRM never sees your password, and Disconnect takes its access away again.'],
+            ['new', 'An Email button on every lead (key E) and on the client page. The email goes out from your own Gmail, so it is in your Gmail\'s Sent and their reply comes back to you there. Add Cc, a subject, your words and up to 5 files.'],
+            ['new', 'An Emails tab on the lead and the client lists every email sent from LiquifyCRM, with "Open in Gmail" for your own. The lead\'s timeline says "Email sent" with the subject.'],
+            ['new', 'Integrations › Gmail (Admins) walks through the Google Cloud set-up and lists who has connected their Gmail.'],
+            ['improved', 'A lead whose contact is masked for you is emailed only after you reveal it, and front sales sees only its own emails on a client, as with sales.'],
+            ['new', 'The privacy pages say what is kept of these emails and that Google carries them.'],
+        ],
+    ],
+    [
         'version' => '1.67.0',
         'date' => '2026-12-14',
         'title' => 'Chats: ticks and Seen',

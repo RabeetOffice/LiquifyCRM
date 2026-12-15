@@ -10,6 +10,7 @@ use App\Modules\Core\Support\Audit;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Support\LeadMatcher;
 use App\Modules\Leads\Support\PhoneNormalizer;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Sales\Models\Client;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -59,6 +60,11 @@ final class MergeLeads
 
             foreach (self::CHILDREN as $table) {
                 DB::table($table)->where('lead_id', $other->getKey())->update(['lead_id' => $keep->getKey()]);
+            }
+
+            // Its emails (Gmail, behind the update that brought them).
+            if (Gmail::ready()) {
+                DB::table('email_threads')->where('lead_id', $other->getKey())->update(['lead_id' => $keep->getKey()]);
             }
 
             // The other lead's history is this lead's history now. Nothing on a timeline is ever deleted.

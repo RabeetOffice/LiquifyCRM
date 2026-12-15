@@ -3,7 +3,7 @@
 User request, 15 Dec 2026: every person connects their Gmail, sends email from LiquifyCRM through it, sees new
 client email here or opens it in their Gmail tab, so every client's emails and proposals are tracked in one place.
 The user's agents are on **Google Workspace** (company addresses), decided 15 Dec 2026.
-Status: **planned, not built.** Open questions at the end must be answered before phase 1.
+Status: **phase 1 built on 15 Dec 2026 (1.68.0)**: connect, send from a lead or client, Emails tab, Integrations › Gmail. Not yet tried with the real Google project (keys not on the server yet). Phases 2 to 4 not built.
 
 ## What the user gets
 

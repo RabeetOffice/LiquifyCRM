@@ -13,6 +13,8 @@ use App\Modules\Core\Support\Audit;
 use App\Modules\Core\Support\SmallPhoto;
 use App\Modules\Core\Support\ViewerTime;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Mail\Actions\DisconnectMailbox;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Sales\Support\Progress;
 use App\Modules\Sales\Support\SalesReport;
@@ -153,6 +155,14 @@ final class Profile extends Component
         $this->toastSuccess('Chat photo removed', 'The chat shows your profile photo, if you have one.');
     }
 
+    /** Profile › Email: the key goes back to Google; the emails already sent stay on their leads and clients. */
+    public function disconnectGmail(DisconnectMailbox $disconnect): void
+    {
+        abort_unless(Gmail::ready(), 404);
+        $disconnect->handle($this->user());
+        $this->toastSuccess('Gmail disconnected', 'The emails you already sent stay on their leads and clients.');
+    }
+
     public function removeAvatar(): void
     {
         $this->user()->forceFill(['avatar_path' => null])->save();
@@ -176,6 +186,8 @@ final class Profile extends Component
             'timezones' => DateTimeZone::listIdentifiers(),
             'computerZone' => ViewerTime::computerZone(),
             'targets' => $this->targets(),
+            // Profile › Email (docs/GMAIL_PLAN.md): there once the update and Google's keys are in.
+            'gmail' => Gmail::enabled() ? ['account' => Gmail::accountOf($user), 'notice' => session('gmail_notice'), 'domains' => Gmail::domains()] : null,
         ]);
     }
 

@@ -300,6 +300,22 @@ in the document's weekly phases; never skip a phase or silently change the desig
   The AI never changes a stage, an owner or a follow-up by itself: keep it so. Text in a Blade `@if` gets Livewire's
   comment markers around it, so build one string in PHP when a test must see the whole sentence. Tests:
   `tests/Feature/Leads/LeadInsightsTest.php`.
+- Gmail for the team (user request, 15 Dec 2026; `docs/GMAIL_PLAN.md`, phase 1 = 1.68.0; module `app/Modules/Mail`): one
+  Google Workspace with several domains (ukpublishinghouse.co.uk, irelandpublishinghouse.ie, …), one Internal OAuth app
+  (`GOOGLE_CLIENT_ID` / `_SECRET`, `GOOGLE_WORKSPACE_DOMAINS` in `services.google`), project made by a non-admin of the same
+  Workspace. Plain `Http`, no Google package. `Gmail::enabled()` = keys and `Gmail::ready()` (tables behind KnownSchema).
+  Each person connects on Profile › Email (`GoogleConnectController`: state + PKCE in the session for 10 minutes,
+  `ConnectMailbox` refuses another domain, a mailbox somebody else has, or no `gmail.send`); `mail_accounts` keeps the
+  refresh and access keys encrypted and hidden; `GoogleOAuth::accessToken` refreshes, and `invalid_grant` sets status
+  `reconnect`. `SendEmail` (Symfony Mime, the upload endpoint `uploadType=media`, 35 MB; our own Message-ID kept for replies)
+  sends inside the request and keeps `email_threads` (per mailbox + Gmail thread, `lead_id` / `client_id`) and
+  `email_messages` (body encrypted, attachments only named). `SendsEmails` trait on `LeadPanel` (action E, Emails tab) and
+  `ClientShow` (Emails tab, contact fact): only whoever may `update` it, and on a lead only with the contact open to them
+  (`ContactVisibility::canSeeFull`; a masked address would be in their Gmail's Sent). `EmailHistory::forClient`: the care
+  team sees all, front sales its own mailbox and the leads it works. "Open in Gmail" only for the mailbox's owner. Merge
+  moves threads, `DeleteLeadForever` deletes them (a client's stay). Integrations › Gmail is the Admins' set-up guide.
+  Phase 2 (receiving: Pub/Sub webhook, `history_id`, `watch_expires_at` are already columns) is not built. Tests:
+  `tests/Feature/Mail/GmailTest.php`.
 - Pipeline stages (user request, 12 Nov 2026: "Connected" between Contacted and Qualified for Melbourne only): stages are
   `lead_statuses` rows per brand and every screen reads `LeadStatus::query()->ordered()`, so a new stage is everywhere at once.
   `PipelineStages` (`/b/{brand}/leads/stages`, Settings menu and the Pipeline's Stages button) for Admins and the brand's

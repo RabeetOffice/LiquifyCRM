@@ -146,6 +146,10 @@
             </x-ui.card>
         @endif
 
+        @if ($gmail)
+            @include('mail::partials.profile-card', ['account' => $gmail['account'], 'notice' => $gmail['notice'], 'domains' => $gmail['domains']])
+        @endif
+
         <div class="flex flex-col gap-6">
             @if ($targets !== [])
                 <x-ui.card title="Your target this month" description="{{ now()->format('F Y') }}. Sales you closed count towards it.">

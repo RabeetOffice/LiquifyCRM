@@ -19,6 +19,7 @@
         'leads.status_changed' => 'heroicon-o-arrow-path',
         'leads.note_added' => 'heroicon-o-pencil-square',
         'leads.note_edited' => 'heroicon-o-pencil',
+        'mail.sent' => 'heroicon-o-envelope',
         'leads.contact_from_chat' => 'heroicon-o-identification',
         'leads.contact_revealed' => 'heroicon-o-eye',
         'leads.contact_viewed' => 'heroicon-o-eye',
@@ -37,7 +38,7 @@
     };
 
     $brandSlug = app(\App\Modules\Core\Support\CurrentBrand::class)->get()?->slug ?? '';
-    $shown = in_array($tab, ['notes', 'tasks', 'timeline'], true) || ($tab === 'chat' && $conversationId) ? $tab : 'notes';
+    $shown = in_array($tab, ['notes', 'tasks', 'timeline'], true) || ($tab === 'chat' && $conversationId) || ($tab === 'emails' && ($emails['shown'] ?? false)) ? $tab : 'notes';
 @endphp
 {{-- The order on one column (the slide-over, a narrow page) is set in the stylesheet: who, where it stands, what
      you can do, how to reach them, what they asked for, then the facts and the history. On a wide page the two
@@ -53,6 +54,7 @@
         if ($event.key === 's' && @js($can['update'])) $wire.openStatus();
         if ($event.key === 'n' && @js($can['update'])) $wire.openNote();
         if ($event.key === 'f' && @js($can['update'])) $wire.openFollowUp();
+        if ($event.key === 'e' && @js($emails['can'] ?? false)) $wire.openEmail();
     "
 >
     {{-- Who this is --}}
@@ -181,6 +183,14 @@
                         <span class="lq-action-label">Follow up</span>
                         <kbd class="lq-kbd">F</kbd>
                     </button>
+                    @if ($emails['can'] ?? false)
+                        {{-- From the person's own Gmail (docs/GMAIL_PLAN.md). --}}
+                        <button type="button" class="lq-action" wire:click="openEmail">
+                            <span class="lq-action-icon"><x-heroicon-o-envelope /></span>
+                            <span class="lq-action-label">Email</span>
+                            <kbd class="lq-kbd">E</kbd>
+                        </button>
+                    @endif
                 @endif
                 @if ($can['distribute'])
                     <button type="button" class="lq-action" wire:click="openSend">
@@ -302,6 +312,9 @@
                 @if ($conversationId)
                     <button type="button" @class(['lq-view', 'lq-view-active' => $shown === 'chat']) wire:click="$set('tab', 'chat')" role="tab"><x-heroicon-o-chat-bubble-left-right /> {{ $chatChannel }}</button>
                 @endif
+                @if ($emails['shown'] ?? false)
+                    <button type="button" @class(['lq-view', 'lq-view-active' => $shown === 'emails']) wire:click="$set('tab', 'emails')" role="tab"><x-heroicon-o-envelope /> Emails @if ($emails['threads']->isNotEmpty())<span class="lq-view-count">{{ $emails['threads']->count() }}</span>@endif</button>
+                @endif
                 <button type="button" @class(['lq-view', 'lq-view-active' => $shown === 'timeline']) wire:click="$set('tab', 'timeline')" role="tab"><x-heroicon-o-clock /> Timeline</button>
                 @if ($aiReady)
                     <button type="button" class="lq-view lq-view-ai" wire:click="summarise" wire:loading.attr="disabled" wire:loading.class="lq-ai-working" wire:target="summarise" title="This lead in a few lines, written by AI from what they asked for, the notes, the follow-ups and the chat"><x-heroicon-o-sparkles /> Summarise</button>
@@ -332,6 +345,8 @@
                     <div class="lq-thread-embed">
                         @livewire(\App\Modules\Meta\Livewire\App\ConversationThread::class, ['conversationId' => $conversationId], key('lead-thread-'.$conversationId))
                     </div>
+                @elseif ($shown === 'emails')
+                    @include('mail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
                 @elseif ($shown === 'notes')
                     <div class="flex flex-col gap-3">
                         @if ($can['update'])
@@ -455,6 +470,8 @@
                                             <div class="lq-timeline-quote">{{ $nowNote !== null && $nowNote->edited_at !== null ? str($nowNote->body)->limit(140) : $entry->properties['excerpt'] }}</div>
                                         @elseif (in_array($entry->event, ['leads.repeat_enquiry', 'leads.form_joined', 'leads.chat_joined', 'leads.merged'], true) && ! empty($entry->properties['message']))
                                             <div class="lq-timeline-quote">{{ str($entry->properties['message'])->limit(200) }}</div>
+                                        @elseif ($entry->event === 'mail.sent' && ! empty($entry->properties['subject']))
+                                            <div class="lq-timeline-quote">{{ $entry->properties['subject'] }}</div>
                                         @endif
                                         <div class="lq-timeline-meta">{{ $entry->causer?->name ?? 'System' }} · <span title="{{ $entry->created_at?->format('j M Y, H:i') }}">{{ $entry->created_at?->diffForHumans() }}</span></div>
                                     </div>
@@ -705,6 +722,9 @@
 
     @include('sales::partials.payment-sheet')
     @include('sales::partials.invoice-sheet')
+    @if ($emails['can'] ?? false)
+        @include('mail::partials.compose-sheet', ['email' => $emails])
+    @endif
 
     <x-ui.modal model="showWon" title="Mark as Won" description="Record the sale. The person becomes a client of this brand and the sale counts towards this month's targets." size="sm">
         <form wire:submit="recordSale" class="lq-form" id="won-form">

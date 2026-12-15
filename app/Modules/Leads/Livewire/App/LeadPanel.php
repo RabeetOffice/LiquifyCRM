@@ -42,6 +42,11 @@ use App\Modules\Leads\Support\LeadMatcher;
 use App\Modules\Leads\Support\LeadSummary;
 use App\Modules\Leads\Support\NoteEdits;
 use App\Modules\Leads\Support\ProfileNames;
+use App\Modules\Mail\Livewire\Concerns\SendsEmails;
+use App\Modules\Mail\Models\EmailThread;
+use App\Modules\Mail\Models\MailAccount;
+use App\Modules\Mail\Support\EmailHistory;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Jobs\LearnProfileName;
 use App\Modules\Meta\Models\Conversation;
 use App\Modules\Meta\Models\Message;
@@ -84,6 +89,7 @@ final class LeadPanel extends Component
     use CreatesInvoices;
     use EditsLeadDetails;
     use RecordsPayments;
+    use SendsEmails;
     use TakesLeads;
     use WithConfirmation;
     use WithFileUploads;
@@ -870,6 +876,8 @@ final class LeadPanel extends Component
             'profileName' => ProfileNames::shown($lead),
             // The assistant's Summarise button: only with a key in .env.
             'aiReady' => Ai::enabled(),
+            // Gmail (docs/GMAIL_PLAN.md): the emails with this lead, and Email for whoever may write to it.
+            'emails' => $this->emails($lead, $canUpdate),
             // The assistant's tag and the reason for Lost: there once the update is applied.
             'insights' => [
                 'canRate' => $canUpdate && LeadInsights::assisted(),
@@ -897,6 +905,33 @@ final class LeadPanel extends Component
                 'delete' => $user->can('delete', $lead),
             ],
         ]);
+    }
+
+    /**
+     * The Emails tab and the Email sheet: off until the update and Google's keys are in.
+     *
+     * @return array{shown: bool, can: bool, threads: Collection<int, EmailThread>, from: ?string, reconnect: bool, to: string, name: string, draftKey: string}|null
+     */
+    private function emails(Lead $lead, bool $canUpdate): ?array
+    {
+        if (! Gmail::ready()) {
+            return null;
+        }
+
+        $threads = $canUpdate ? EmailHistory::forLead($lead) : new Collection;
+        $can = $this->canEmail($lead);
+        $account = $can ? Gmail::accountOf($this->user()) : null;
+
+        return [
+            'shown' => $can || $threads->isNotEmpty(),
+            'can' => $can,
+            'threads' => $threads,
+            'from' => $account?->address,
+            'reconnect' => $account !== null && $account->status === MailAccount::RECONNECT,
+            'to' => $can ? (string) $lead->email : '',
+            'name' => $lead->name,
+            'draftKey' => 'email:'.$this->user()->getKey().':lead:'.$lead->getKey(),
+        ];
     }
 
     /**
@@ -972,6 +1007,17 @@ final class LeadPanel extends Component
         $clientId = ClientCare::ready() ? Lead::query()->whereKey($this->leadId)->value('client_id') : null;
 
         return $clientId !== null ? Client::query()->find($clientId) : null;
+    }
+
+    protected function emailAbout(): Lead
+    {
+        return $this->lead();
+    }
+
+    protected function emailSent(): void
+    {
+        $this->tab = 'emails';
+        $this->changed();
     }
 
     protected function detailsLead(): Lead

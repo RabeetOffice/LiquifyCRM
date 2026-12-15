@@ -10,6 +10,9 @@
     @case('instagram')
         <svg {{ $attributes }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3.1" y="3.1" width="17.8" height="17.8" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.6" r="1.25" fill="currentColor" stroke="none"/></svg>
         @break
+    @case('gmail')
+        <svg {{ $attributes }} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6.6C2 5.17 3.17 4 4.6 4h.33L12 9.3 19.07 4h.33C20.83 4 22 5.17 22 6.6v11.15c0 .69-.56 1.25-1.25 1.25H17.5v-8.1L12 15.05l-5.5-4.15V19H3.25C2.56 19 2 18.44 2 17.75Z"/></svg>
+        @break
     @case('livechat')
         <x-heroicon-o-chat-bubble-oval-left-ellipsis {{ $attributes }} />
         @break

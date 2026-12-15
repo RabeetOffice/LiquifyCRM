@@ -30,6 +30,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Gmail for the team (docs/GMAIL_PLAN.md): the OAuth client of the Workspace's Google Cloud project, and
+    // the Workspace's domains (comma separated) whose people may connect their Gmail.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'workspace_domains' => env('GOOGLE_WORKSPACE_DOMAINS', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

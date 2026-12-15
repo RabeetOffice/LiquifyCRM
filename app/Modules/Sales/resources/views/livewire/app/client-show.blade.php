@@ -108,6 +108,9 @@
                         @if ($care)
                             <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'notes']) wire:click="$set('tab', 'notes')" role="tab"><x-heroicon-o-key /> Saved text @if ($notes->isNotEmpty())<span class="lq-view-count">{{ $notes->count() }}</span>@endif</button>
                         @endif
+                        @if ($emails['shown'] ?? false)
+                            <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'emails']) wire:click="$set('tab', 'emails')" role="tab"><x-heroicon-o-envelope /> Emails @if ($emails['threads']->isNotEmpty())<span class="lq-view-count">{{ $emails['threads']->count() }}</span>@endif</button>
+                        @endif
                         <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'leads']) wire:click="$set('tab', 'leads')" role="tab"><x-heroicon-o-inbox-arrow-down /> Enquiries @if ($leads->isNotEmpty())<span class="lq-view-count">{{ $leads->count() }}</span>@endif</button>
                     </div>
                 </div>
@@ -189,6 +192,10 @@
                         </div>
                         <p class="lq-help px-6 pb-5">The text is stored encrypted. Each time someone shows a hidden text, the log says who and when.</p>
                     @endif
+                @elseif ($tab === 'emails' && ($emails['shown'] ?? false))
+                    <div class="px-6 py-5">
+                        @include('mail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
+                    </div>
                 @elseif ($tab === 'leads')
                     @if ($leads->isEmpty())
                         <p class="lq-help px-6 py-6">No leads you can see.</p>
@@ -456,6 +463,9 @@
                                     <span class="lq-fact-value lq-muted">No email</span>
                                 @endif
                             </span>
+                            @if ($emails['can'] ?? false)
+                                <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" wire:click="openEmail" title="Email from your Gmail" aria-label="Email {{ $client->name }} from your Gmail"><x-heroicon-o-paper-airplane /></button>
+                            @endif
                             @if ($client->email)
                                 <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" x-data="copy(@js($client->email))" x-on:click="copy()" x-bind:title="copied ? 'Copied' : 'Copy email'">
                                     <x-heroicon-o-clipboard x-show="! copied" />
@@ -493,6 +503,9 @@
     @if ($can['upsell'])
         @include('sales::partials.payment-sheet')
         @include('sales::partials.invoice-sheet')
+        @if ($emails['can'] ?? false)
+            @include('mail::partials.compose-sheet', ['email' => $emails])
+        @endif
 
         <x-ui.modal model="showUpsell" title="Record an upsell" description="Another sale to this client. It is added to their story and counts towards this month's targets." size="sm">
             <form wire:submit="recordUpsell" class="lq-form" id="upsell-form">

@@ -9,6 +9,8 @@ use App\Modules\Core\Enums\Permission;
 use App\Modules\Core\Livewire\Concerns\WithConfirmation;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
 use App\Modules\Core\Support\Audit;
+use App\Modules\Mail\Models\MailAccount;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Actions\ConnectFacebook;
 use App\Modules\Meta\Exceptions\MetaException;
 use App\Modules\Meta\Jobs\ProcessMetaEvent;
@@ -43,7 +45,7 @@ final class IntegrationsPage extends Component
     use WithPagination;
     use WithToasts;
 
-    /** facebook | websites | received */
+    /** facebook | websites | received | gmail */
     #[Url(except: 'facebook')]
     public string $tab = 'facebook';
 
@@ -201,7 +203,7 @@ final class IntegrationsPage extends Component
     public function render(): View
     {
         $connection = MetaConnection::query()->with('connectedBy')->latest('id')->first();
-        $tab = in_array($this->tab, ['facebook', 'websites', 'received'], true) ? $this->tab : 'facebook';
+        $tab = in_array($this->tab, ['facebook', 'websites', 'received', 'gmail'], true) ? $this->tab : 'facebook';
         $sites = $tab === 'websites' ? Site::query()->with('brand')->orderBy('name')->get() : collect();
 
         return view('meta::livewire.admin.integrations-page', [
@@ -222,6 +224,14 @@ final class IntegrationsPage extends Component
                 ->paginate(25),
             'sources' => ['site' => 'Website', ProcessMetaEvent::LEADGEN => 'Facebook lead', ProcessMetaEvent::MESSAGE => 'Messenger', ProcessMetaEvent::INSTAGRAM => 'Instagram'],
             'instagramReady' => Instagram::ready(),
+            // Gmail for the team (docs/GMAIL_PLAN.md): the set-up steps and who connected.
+            'gmail' => [
+                'configured' => Gmail::configured(),
+                'ready' => Gmail::ready(),
+                'redirect' => Gmail::redirectUri(),
+                'domains' => Gmail::domains(),
+                'accounts' => $tab === 'gmail' && Gmail::ready() ? MailAccount::query()->with('user:id,name,designation')->orderBy('address')->get() : collect(),
+            ],
             'statuses' => InboundStatus::cases(),
             'brandNames' => Brand::query()->pluck('name', 'id'),
             'brandSlugs' => Brand::query()->pluck('slug', 'id'),
