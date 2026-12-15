@@ -98,9 +98,9 @@ the chats; the lead panel, bell, `Live::touchChat()` and `ChatHelper` are reused
 
 ## Open questions for the user
 
-1. Are all brands' addresses in **one** Workspace organisation, or does each brand domain have its own
-   Workspace? An Internal app only lets in people of the organisation that owns the Google Cloud project; several
-   organisations means one Google app per organisation (or one External app, with Google's review).
+1. Answered 15 Dec 2026: **one** Workspace organisation with several domains (irelandpublishinghouse.ie,
+   ukpublishinghouse.co.uk, …). One Internal app covers every person of the organisation whatever their domain;
+   `GOOGLE_WORKSPACE_DOMAINS` lists them all. A brand on a separate Workspace later would need its own app.
 2. Who connects: everybody in a brand (Agents, Managers, Admins), or only some roles?
 3. An email from an address that is not a lead yet: ignore it (proposed for v1), or make a lead?
 4. Should a Manager see the emails of their team's leads (proposed: yes, read only, like chats)?
