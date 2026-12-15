@@ -88,7 +88,9 @@ the chats; the lead panel, bell, `Live::touchChat()` and `ChatHelper` are reused
 
 ## What the user sets up (once, about 20 minutes, phase 1 gives a step-by-step page)
 
-1. console.cloud.google.com, signed in as a Workspace admin: a project "LiquifyCRM".
+1. console.cloud.google.com: a project "LiquifyCRM". Made by rabeet@luminodigital.co (same Workspace as the
+   brand domains, not an admin; decided 15 Dec 2026). Add a second Owner under IAM. The admin is needed only if
+   project creation is switched off or API controls block the app (then mark it Trusted).
 2. Enable Gmail API (and Pub/Sub API for phase 2).
 3. OAuth consent screen: Internal, the app name and logo, scopes above.
 4. Credentials: an OAuth client of type Web, redirect `https://{live address}/mail/google/callback`.
