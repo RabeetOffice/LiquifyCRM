@@ -70,7 +70,7 @@ final class FollowUpDraft
         $parts = LeadSummary::material($lead, $mask, $by);
         $state = ReachOut::forLeads(new Collection([$lead]))[(int) $lead->getKey()] ?? null;
 
-        if ($state !== null && $state['reasons'] !== []) {
+        if (ReachOut::enabled() && $state !== null && $state['reasons'] !== []) {
             $parts[] = 'Why we write now: '.implode('; ', array_column($state['reasons'], 'text')).'.';
         }
 

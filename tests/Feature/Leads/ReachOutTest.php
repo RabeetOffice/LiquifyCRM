@@ -26,6 +26,7 @@ use Livewire\Livewire;
 beforeEach(function (): void {
     Notification::fake();
     Cache::flush();
+    config(['liquify.reach_out' => true]);
 
     $this->brand = brand(['name' => 'UK Publishing House', 'slug' => 'ukph', 'currency' => 'GBP']);
     $this->front = department($this->brand, ['name' => 'Front Sales']);
@@ -165,4 +166,17 @@ it('drafts a follow-up email with AI from the list, for the person to send', fun
 it('splits an answer into its subject and body', function (): void {
     expect(FollowUpDraft::split("Subject: Hello\n\nBody here"))->toBe(['subject' => 'Hello', 'body' => 'Body here'])
         ->and(FollowUpDraft::split('Just a body'))->toBe(['subject' => '', 'body' => 'Just a body']);
+});
+
+it('stays out of sight while it is switched off: no menu item, no screen, no warning on the lead', function (): void {
+    config(['liquify.reach_out' => false]);
+    $lead = ($this->makeLead)('Quinn Quiet');
+    ($this->noteAgo)($lead, 5);
+
+    $this->actingAs($this->agent)->get(route('brand.dashboard', ['brand' => $this->brand->slug]))->assertOk()->assertDontSee('Reach out');
+    Livewire::actingAs($this->agent)->test(ReachOutList::class, ['brand' => $this->brand])->assertNotFound();
+    Livewire::actingAs($this->agent)->test(LeadPanel::class, ['leadId' => $lead->getKey()])
+        ->assertSee('At a glance')
+        ->assertSee('Last contact from us')
+        ->assertDontSee('No contact for 5 days');
 });

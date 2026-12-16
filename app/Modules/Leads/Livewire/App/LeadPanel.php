@@ -846,7 +846,8 @@ final class LeadPanel extends Component
             ['label' => 'Notes', 'value' => (string) $lead->notes->count(), 'icon' => 'heroicon-o-pencil-square', 'quiet' => $lead->notes->isEmpty()],
         ];
 
-        return ['reasons' => $open ? $state['reasons'] : [], 'facts' => $facts];
+        // The warning waits for Reach out to be switched on (calls are not recorded yet); the facts stay.
+        return ['reasons' => $open && ReachOut::enabled() ? $state['reasons'] : [], 'facts' => $facts];
     }
 
     public function render(): View

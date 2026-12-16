@@ -105,6 +105,13 @@ return [
     | groq_models are tried in order (the next one when the first is at its free limit); daily_cap is the most
     | questions the whole CRM asks in a day. The privacy page names Groq while a key is set.
     */
+    /*
+    | Reach out (16 Dec 2026): hidden until calls reach LiquifyCRM (Dialpad or 8x8, user decision the same
+    | day). Without them a lead the seller rang still looks untouched, so the list and the lead's warning
+    | would be wrong. LIQUIFY_REACH_OUT=true switches both on again.
+    */
+    'reach_out' => (bool) env('LIQUIFY_REACH_OUT', false),
+
     'ai' => [
         'groq_key' => env('GROQ_API_KEY'),
         'groq_models' => env('GROQ_MODELS', 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b'),

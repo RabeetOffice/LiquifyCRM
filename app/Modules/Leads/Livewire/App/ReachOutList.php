@@ -51,6 +51,7 @@ final class ReachOutList extends Component
 
     public function mount(Brand $brand): void
     {
+        abort_unless(ReachOut::enabled(), 404);
         $this->brand = $brand;
     }
 

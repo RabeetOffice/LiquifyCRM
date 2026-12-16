@@ -41,6 +41,12 @@ final class ReachOut
 
     public const CLIENT_PAYMENT_DAYS = 30;
 
+    /** Switched on in .env (LIQUIFY_REACH_OUT): off until phone calls are recorded, see config/liquify.php. */
+    public static function enabled(): bool
+    {
+        return (bool) config('liquify.reach_out', false);
+    }
+
     /** Leads further back than this are history, not a list to work. */
     private const LOOK_BACK_DAYS = 180;
 

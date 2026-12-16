@@ -20,6 +20,14 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.73.1',
+        'date' => '2026-12-16',
+        'title' => 'Reach out hidden for now',
+        'changes' => [
+            ['removed', 'Reach out and the "Needs you now" warning on a lead are hidden for now: phone calls are not recorded in LiquifyCRM yet, so a lead the seller rang still looked untouched. They come back once calls are connected (Dialpad or 8x8). The rest of "At a glance" stays.'],
+        ],
+    ],
+    [
         'version' => '1.73.0',
         'date' => '2026-12-16',
         'title' => 'Emails: Compose a new email',

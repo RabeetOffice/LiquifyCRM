@@ -343,6 +343,9 @@ in the document's weekly phases; never skip a phase or silently change the desig
   money still to come with no payment in 30 days (only the viewer's sales). Screen `ReachOutList` (`brand.reach-out`, menu badge
   `ReachOut::count`, 2 minutes cached), the lead's "At a glance" (`LeadPanel::glance`). "Write with AI" (`SendsEmails::draftEmail`,
   `FollowUpDraft`) drafts into the sheet, never over typed words, masked as every AI helper; the person sends. Tests: `ReachOutTest`.
+  Hidden since 16 Dec 2026 (user decision: calls are not recorded, so every lead a seller rang looked untouched): `ReachOut::enabled()`
+  (`liquify.reach_out`, `LIQUIFY_REACH_OUT`, default off) hides the menu item, the screen (404), the lead's warning and the AI's
+  "why we write now". Switch it on once Dialpad or 8x8 calls reach LiquifyCRM, and count those calls as contact in `ReachOut`.
 - Pipeline stages (user request, 12 Nov 2026: "Connected" between Contacted and Qualified for Melbourne only): stages are
   `lead_statuses` rows per brand and every screen reads `LeadStatus::query()->ordered()`, so a new stage is everywhere at once.
   `PipelineStages` (`/b/{brand}/leads/stages`, Settings menu and the Pipeline's Stages button) for Admins and the brand's
