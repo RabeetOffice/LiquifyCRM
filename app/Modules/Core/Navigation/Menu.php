@@ -13,6 +13,7 @@ use App\Modules\Chat\Support\ChatAccess;
 use App\Modules\Chat\Support\LiveChat;
 use App\Modules\Leads\Livewire\App\LeadsTaken;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Leads\Support\ReachOut;
 use App\Modules\Leads\Support\WebsiteLeads;
 use App\Modules\Meta\Models\Conversation;
 use App\Modules\Resources\Support\BrandResources;
@@ -120,6 +121,12 @@ final class Menu
                 self::item('Pipeline', 'heroicon-o-view-columns', route('brand.leads.pipeline', $params), $isActive('brand.leads.pipeline')),
                 self::item('Inbox', 'heroicon-o-chat-bubble-left-right', route('brand.inbox', $params), $isActive('brand.inbox'), $unread),
                 self::item('Follow-ups', 'heroicon-o-calendar-days', route('brand.follow-ups', $params), $isActive('brand.follow-ups')),
+                // Who should hear from us now (16 Dec 2026): unanswered, quiet for days, gone quiet, money still to come.
+                self::item('Reach out', 'heroicon-o-bell-alert', route('brand.reach-out', $params), $isActive('brand.reach-out'), function () use ($user, $brand): ?string {
+                    $count = ReachOut::count($user, (int) $brand->getKey());
+
+                    return $count > 0 ? (string) $count : null;
+                }),
             ];
 
         // One tab for everything of the website chat (user request, 4 Nov 2026): who is on the website now, the saved

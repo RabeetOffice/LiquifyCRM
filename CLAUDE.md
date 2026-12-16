@@ -323,6 +323,13 @@ in the document's weekly phases; never skip a phase or silently change the desig
   `LeadSummary::material` and timeline lines without `sales.*` / `clients.note*`: never money, contacts, names or saved text;
   answers cached 12 h per client, viewer and material. Partials `sales::partials.client-summary` / `client-timeline`.
   Tests: `tests/Feature/Sales/ClientSummaryTest.php`.
+- Reach out (user request, 16 Dec 2026, 1.70.0): `ReachOut` (Leads/Support, no table) works out who should hear from us from what
+  is recorded, Gmail or not: our last contact = latest message out (not notes/events) or a `TEAM_EVENTS` line caused by a person;
+  theirs = latest message in. Leads (`workedBy`, open, unarchived, 180 days): unanswered after 2 h, never contacted after 2 h,
+  follow-up overdue, quiet 3 days with nothing planned, gone quiet 30 days. Clients (`visibleTo`, not closed): no contact 14 days,
+  money still to come with no payment in 30 days (only the viewer's sales). Screen `ReachOutList` (`brand.reach-out`, menu badge
+  `ReachOut::count`, 2 minutes cached), the lead's "At a glance" (`LeadPanel::glance`). "Write with AI" (`SendsEmails::draftEmail`,
+  `FollowUpDraft`) drafts into the sheet, never over typed words, masked as every AI helper; the person sends. Tests: `ReachOutTest`.
 - Pipeline stages (user request, 12 Nov 2026: "Connected" between Contacted and Qualified for Melbourne only): stages are
   `lead_statuses` rows per brand and every screen reads `LeadStatus::query()->ordered()`, so a new stage is everywhere at once.
   `PipelineStages` (`/b/{brand}/leads/stages`, Settings menu and the Pipeline's Stages button) for Admins and the brand's

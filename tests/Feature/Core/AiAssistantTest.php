@@ -220,9 +220,9 @@ it('summarises a lead from what it shows, without the contact', function (): voi
     Livewire::actingAs($this->agent)->test(LeadPanel::class, ['leadId' => $lead->getKey()])
         ->assertSee('Summarise')
         ->call('summarise')
-        ->assertSee('Summary of this lead')->assertSee('Sara wants her memoir edited.')
+        ->assertSee('Written by AI from this lead')->assertSee('Sara wants her memoir edited.')
         ->call('closeSummary')
-        ->assertDontSee('Summary of this lead');
+        ->assertDontSee('Written by AI from this lead');
 
     expect(sentToGroq())->toContain('Book Editing', 'she wants a quote by Friday', 'my memoir is ready')
         ->not->toContain('Sara')->not->toContain('Willsdon')->not->toContain('07700')->not->toContain('willsdon.example');

@@ -251,6 +251,79 @@
             </div>
         @endif
 
+        {{-- The lead at a glance (16 Dec 2026): why it needs somebody now (ReachOut) and its story in numbers. --}}
+        @if ($glance !== null)
+            @php $topReason = $glance['reasons'][0] ?? null; @endphp
+            <section class="lq-lead-section lq-lead-glance">
+                <div class="lq-glance-head">
+                    <h3 class="lq-lead-heading"><x-heroicon-o-bolt /> At a glance</h3>
+                    @if ($aiReady)
+                        <button type="button" class="lq-btn lq-btn-secondary lq-btn-sm lq-csum-ai-btn" wire:click="summarise" wire:loading.attr="disabled" wire:target="summarise" title="This lead in a few lines, written by AI from what they asked for, the notes, the follow-ups and the chat">
+                            <x-heroicon-m-sparkles wire:loading.remove wire:target="summarise" />
+                            <span class="lq-csum-spin" wire:loading wire:target="summarise" aria-hidden="true"></span>
+                            <span wire:loading.remove wire:target="summarise">{{ $aiSummary !== null ? 'Write it again' : 'Summarise with AI' }}</span>
+                            <span wire:loading wire:target="summarise">Reading the lead…</span>
+                        </button>
+                    @endif
+                </div>
+                {{-- The assistant's summary: for whoever asked, until they close it. Saved only as a note, by a person. --}}
+                @if ($aiSummary !== null || $aiError !== null)
+                    @php $aiParts = $aiSummary !== null ? \App\Modules\Sales\Support\ClientSummary::split($aiSummary) : null; @endphp
+                    <div @class(['lq-csum-ai', 'lq-csum-ai-error' => $aiSummary === null]) wire:key="ai-summary" role="status">
+                        <span class="lq-csum-ai-mark"><x-heroicon-m-sparkles /></span>
+                        <div class="min-w-0 flex-1">
+                            @if ($aiParts !== null)
+                                @if ($aiParts['intro'] !== '')
+                                    <p class="lq-csum-ai-intro">{{ $aiParts['intro'] }}</p>
+                                @endif
+                                @if ($aiParts['points'] !== [])
+                                    <ul class="lq-csum-ai-points">
+                                        @foreach ($aiParts['points'] as $point)
+                                            <li>{{ $point }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                <small>Written by AI from this lead's notes, follow-ups and chat. Check anything important against them.</small>
+                                @if ($can['update'])
+                                    <button type="button" class="lq-ai-save" wire:click="saveSummaryAsNote" wire:loading.attr="disabled" wire:target="saveSummaryAsNote"><x-heroicon-m-plus /> Save as a note</button>
+                                @endif
+                            @else
+                                <p>{{ $aiError }}</p>
+                            @endif
+                        </div>
+                        <button type="button" class="lq-ai-card-x" wire:click="closeSummary" title="Close" aria-label="Close the summary">&times;</button>
+                    </div>
+                @endif
+                @if ($topReason !== null)
+                    <div @class(['lq-glance-alert', 'lq-glance-alert-urgent' => $topReason['level'] === 'urgent'])>
+                        <span class="lq-glance-alert-icon">
+                            @if ($topReason['level'] === 'urgent')<x-heroicon-m-exclamation-triangle />@else<x-heroicon-m-clock />@endif
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="lq-glance-alert-title">{{ $topReason['level'] === 'urgent' ? 'Needs you now' : 'Worth a follow-up' }}</p>
+                            @foreach ($glance['reasons'] as $reason)
+                                <p class="lq-glance-alert-text">{{ $reason['text'] }}</p>
+                            @endforeach
+                        </div>
+                        @if ($emails['can'] ?? false)
+                            <button type="button" class="lq-btn lq-btn-secondary lq-btn-sm lq-glance-alert-btn" wire:click="openEmail"><x-heroicon-o-envelope /> Email a follow-up</button>
+                        @endif
+                    </div>
+                @endif
+                <dl class="lq-glance-grid">
+                    @foreach ($glance['facts'] as $fact)
+                        <div @class(['lq-glance-fact', 'lq-glance-fact-quiet' => $fact['quiet']])>
+                            <span class="lq-glance-fact-icon">@svg($fact['icon'])</span>
+                            <div class="min-w-0">
+                                <dt>{{ $fact['label'] }}</dt>
+                                <dd>{{ $fact['value'] }}</dd>
+                            </div>
+                        </div>
+                    @endforeach
+                </dl>
+            </section>
+        @endif
+
         {{-- What they asked for, in view without a click, each part under where it came from: the form's answers,
              and what they wrote in the chat as a chat (user report, 4 Nov 2026: the two looked the same). --}}
         <section class="lq-lead-section lq-enquiry">
@@ -316,31 +389,9 @@
                     <button type="button" @class(['lq-view', 'lq-view-active' => $shown === 'emails']) wire:click="$set('tab', 'emails')" role="tab"><x-heroicon-o-envelope /> Emails @if ($emails['threads']->isNotEmpty())<span class="lq-view-count">{{ $emails['threads']->count() }}</span>@endif</button>
                 @endif
                 <button type="button" @class(['lq-view', 'lq-view-active' => $shown === 'timeline']) wire:click="$set('tab', 'timeline')" role="tab"><x-heroicon-o-clock /> Timeline</button>
-                @if ($aiReady)
-                    <button type="button" class="lq-view lq-view-ai" wire:click="summarise" wire:loading.attr="disabled" wire:loading.class="lq-ai-working" wire:target="summarise" title="This lead in a few lines, written by AI from what they asked for, the notes, the follow-ups and the chat"><x-heroicon-o-sparkles /> Summarise</button>
-                @endif
             </div>
 
             <div class="lq-lead-tab">
-                {{-- The assistant's summary: for whoever asked, until they close it. Never saved. --}}
-                @if ($aiSummary !== null || $aiError !== null)
-                    <div @class(['lq-ai-card', 'lq-ai-card-error' => $aiSummary === null]) wire:key="ai-summary" role="status">
-                        <x-heroicon-m-sparkles />
-                        <div class="min-w-0 flex-1">
-                            @if ($aiSummary !== null)
-                                <strong>Summary of this lead</strong>
-                                <p class="whitespace-pre-wrap">{{ $aiSummary }}</p>
-                                <small>Written by AI from this lead's notes, follow-ups and chat. Check anything important against them.</small>
-                                @if ($can['update'])
-                                    <button type="button" class="lq-ai-save" wire:click="saveSummaryAsNote" wire:loading.attr="disabled" wire:target="saveSummaryAsNote"><x-heroicon-m-plus /> Save as a note</button>
-                                @endif
-                            @else
-                                <p>{{ $aiError }}</p>
-                            @endif
-                        </div>
-                        <button type="button" class="lq-ai-card-x" wire:click="closeSummary" title="Close" aria-label="Close the summary">&times;</button>
-                    </div>
-                @endif
                 @if ($shown === 'chat')
                     <div class="lq-thread-embed">
                         @livewire(\App\Modules\Meta\Livewire\App\ConversationThread::class, ['conversationId' => $conversationId], key('lead-thread-'.$conversationId))

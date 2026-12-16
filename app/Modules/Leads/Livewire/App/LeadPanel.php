@@ -42,6 +42,7 @@ use App\Modules\Leads\Support\LeadMatcher;
 use App\Modules\Leads\Support\LeadSummary;
 use App\Modules\Leads\Support\NoteEdits;
 use App\Modules\Leads\Support\ProfileNames;
+use App\Modules\Leads\Support\ReachOut;
 use App\Modules\Mail\Livewire\Concerns\SendsEmails;
 use App\Modules\Mail\Models\EmailThread;
 use App\Modules\Mail\Models\MailAccount;
@@ -65,9 +66,11 @@ use App\Modules\Sales\Support\Money;
 use App\Modules\Sales\Support\SalePayments;
 use App\Modules\Sites\Support\LeadSites;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
@@ -797,6 +800,48 @@ final class LeadPanel extends Component
 
     // ---------------------------------------------------------------- render
 
+    /**
+     * At a glance: why the lead needs somebody now (ReachOut, open leads only) and its story in numbers, from what
+     * the panel already loaded plus one count of the chat.
+     *
+     * @param  \Illuminate\Support\Collection<int, Activity>  $timeline
+     * @return array{reasons: list<array{level: string, text: string}>, facts: list<array{label: string, value: string, icon: string, quiet: bool}>}
+     */
+    private function glance(Lead $lead, \Illuminate\Support\Collection $timeline): array
+    {
+        $state = ReachOut::forLeads(new \Illuminate\Support\Collection([$lead]))[(int) $lead->getKey()];
+        $open = ! $lead->status->is_won && ! $lead->status->is_lost && ! $lead->isArchived();
+        $new = LeadStatus::query()->where('is_default', true)->value('id');
+        $firstContact = $timeline
+            ->filter(fn (Activity $line): bool => $line->event === 'leads.status_changed' && (int) ($line->properties['from_id'] ?? 0) === (int) $new)
+            ->sortBy('id')
+            ->first()?->created_at;
+        $messages = DB::table('messages')
+            ->join('conversations', 'conversations.id', '=', 'messages.conversation_id')
+            ->where('conversations.lead_id', $lead->getKey())
+            ->whereNotIn('messages.kind', ['note', 'event'])
+            ->count();
+        $created = $lead->created_at;
+        $emailsSent = $timeline->where('event', 'mail.sent')->count();
+
+        $facts = [
+            ['label' => 'Got in touch', 'value' => $created?->diffForHumans() ?? '—', 'icon' => 'heroicon-o-inbox-arrow-down', 'quiet' => false],
+            ['label' => 'First contact', 'icon' => 'heroicon-o-hand-raised', 'quiet' => $firstContact === null, 'value' => match (true) {
+                $firstContact !== null && $created !== null => $created->diffForHumans($firstContact, ['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1]).' later',
+                $lead->status->is_default => $state['lastTeam'] !== null ? 'Still in '.$lead->status->name : 'Not yet',
+                default => 'Not on record',
+            }],
+            ['label' => 'Last contact from us', 'value' => $state['lastTeam'] !== null ? ReachOut::ago($state['lastTeam']) : 'None yet', 'icon' => 'heroicon-o-arrow-up-right', 'quiet' => $state['lastTeam'] === null],
+            ['label' => 'Their last message', 'value' => $state['lastTheirs'] !== null ? ReachOut::ago($state['lastTheirs']) : 'None', 'icon' => 'heroicon-o-arrow-down-left', 'quiet' => $state['lastTheirs'] === null],
+            ['label' => 'Next follow-up', 'value' => $state['next'] !== null ? ViewerTime::local($state['next'])->format('j M, H:i') : 'None planned', 'icon' => 'heroicon-o-calendar-days', 'quiet' => $state['next'] === null],
+            ['label' => 'Emails sent', 'value' => (string) $emailsSent, 'icon' => 'heroicon-o-envelope', 'quiet' => $emailsSent === 0],
+            ['label' => 'Chat messages', 'value' => (string) $messages, 'icon' => 'heroicon-o-chat-bubble-left-right', 'quiet' => $messages === 0],
+            ['label' => 'Notes', 'value' => (string) $lead->notes->count(), 'icon' => 'heroicon-o-pencil-square', 'quiet' => $lead->notes->isEmpty()],
+        ];
+
+        return ['reasons' => $open ? $state['reasons'] : [], 'facts' => $facts];
+    }
+
     public function render(): View
     {
         // Deleted here a moment ago, or deleted or merged by somebody else while it was open: say so, not "Not found".
@@ -870,6 +915,7 @@ final class LeadPanel extends Component
             'statuses' => $statuses,
             'path' => $this->path($statuses, $lead),
             'enquiry' => $enquiry,
+            'glance' => $this->glance($lead, $timeline),
             'copyText' => LeadEnquiry::copyText($lead, $canSeeFull),
             'sourceFacts' => LeadEnquiry::source($lead),
             'inboxUrl' => LeadEnquiry::inboxUrl($lead),

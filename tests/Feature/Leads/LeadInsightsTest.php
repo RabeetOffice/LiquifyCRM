@@ -204,7 +204,7 @@ it('keeps a summary as a note, from the lead and from its chat', function (): vo
     Livewire::actingAs($this->agent)->test(LeadPanel::class, ['leadId' => $lead->getKey()])
         ->call('summarise')->assertSee('Save as a note')
         ->call('saveSummaryAsNote')
-        ->assertDontSee('Summary of this lead');
+        ->assertDontSee('Written by AI from this lead');
 
     expect($lead->notes()->sole()->body)->toBe("Summary (written by AI):\n- Wants her memoir published.\n- Next: send a quote.")
         ->and($lead->notes()->sole()->user_id)->toBe($this->agent->getKey());

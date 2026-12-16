@@ -7018,6 +7018,7 @@ button.lq-task-check-done:hover {
 .lq-lead .lq-path { order: 2; }
 .lq-lead .lq-actions { order: 3; }
 .lq-lead .lq-twins { order: 4; }
+.lq-lead .lq-lead-glance { order: 4; }
 .lq-lead .lq-lead-contact { order: 5; }
 .lq-lead .lq-enquiry { order: 6; }
 .lq-lead .lq-lead-details { order: 7; }
@@ -14793,39 +14794,182 @@ button.lq-perday-row:hover {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, #8b5cf6 25%, transparent);
 }
 
-/* The lead's own summary strip (ReachOut + its story in numbers). */
+/* The lead's own summary (ReachOut + its story in numbers): one alert, then a grid of facts. */
 .lq-lead-glance {
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
+    gap: 0.75rem;
 }
 
-.lq-lead-glance-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-    gap: 0.5rem;
+.lq-lead-glance .lq-lead-heading {
     margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
-.lq-lead-glance-facts li {
-    padding: 0.5rem 0.625rem;
+.lq-glance-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.lq-glance-head .lq-lead-heading {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.lq-glance-head .lq-btn {
+    flex: none;
+    margin-left: auto;
+}
+
+.lq-glance-alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: var(--lq-radius-inner);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--lq-warning) 16%, transparent), color-mix(in srgb, var(--lq-warning) 4%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-warning) 30%, transparent);
+}
+
+.lq-glance-alert-urgent {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--lq-danger) 18%, transparent), color-mix(in srgb, var(--lq-danger) 4%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-danger) 32%, transparent);
+}
+
+.lq-glance-alert-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+    background: color-mix(in srgb, var(--lq-warning) 20%, transparent);
+    color: var(--lq-warning);
+}
+
+.lq-glance-alert-urgent .lq-glance-alert-icon {
+    background: color-mix(in srgb, var(--lq-danger) 22%, transparent);
+    color: var(--lq-danger);
+}
+
+.lq-glance-alert-icon svg {
+    width: 1.0625rem;
+    height: 1.0625rem;
+}
+
+.lq-glance-alert-title {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--lq-warning);
+}
+
+.lq-glance-alert-urgent .lq-glance-alert-title {
+    color: var(--lq-danger);
+}
+
+.lq-glance-alert-text {
+    margin: 0.0625rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--lq-ink);
+}
+
+.lq-glance-alert-btn {
+    flex: none;
+    margin-left: auto;
+    white-space: nowrap;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--lq-warning) 16%, var(--lq-surface));
+    color: var(--lq-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-warning) 40%, transparent);
+}
+
+.lq-glance-alert-btn:hover {
+    background: color-mix(in srgb, var(--lq-warning) 26%, var(--lq-surface));
+}
+
+.lq-glance-alert-urgent .lq-glance-alert-btn {
+    background: color-mix(in srgb, var(--lq-danger) 16%, var(--lq-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-danger) 40%, transparent);
+}
+
+.lq-glance-alert-urgent .lq-glance-alert-btn:hover {
+    background: color-mix(in srgb, var(--lq-danger) 26%, var(--lq-surface));
+}
+
+.lq-glance-alert-btn svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* Facts: one panel split by hairlines, not eight separate boxes. */
+.lq-glance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0;
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--lq-radius-inner);
     box-shadow: inset 0 0 0 1px var(--lq-hairline);
 }
 
-.lq-lead-glance-facts span {
-    display: block;
+.lq-glance-fact {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.625rem 0.75rem;
+    /* Hairlines on the right and below; the outer frame hides the last ones. */
+    box-shadow: 1px 1px 0 var(--lq-hairline);
+}
+
+.lq-glance-fact-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 8px;
+    background: var(--lq-orange-tint);
+    color: var(--lq-orange-deep);
+}
+
+.lq-glance-fact-icon svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+
+.lq-glance-fact dt {
     font-size: 0.6875rem;
+    color: var(--lq-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lq-glance-fact dd {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lq-glance-fact-quiet .lq-glance-fact-icon {
+    background: color-mix(in srgb, var(--lq-ink) 6%, transparent);
     color: var(--lq-muted);
 }
 
-.lq-lead-glance-facts strong {
-    display: block;
-    font-size: 0.8125rem;
-    font-weight: 600;
+.lq-glance-fact-quiet dd {
+    color: var(--lq-muted);
+    font-weight: 500;
 }
 
 } /* @layer components */

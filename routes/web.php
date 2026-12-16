@@ -49,6 +49,7 @@ use App\Modules\Leads\Livewire\App\Performance\ResponseSpeed;
 use App\Modules\Leads\Livewire\App\Performance\TeamActivity;
 use App\Modules\Leads\Livewire\App\Pipeline;
 use App\Modules\Leads\Livewire\App\PipelineStages;
+use App\Modules\Leads\Livewire\App\ReachOutList;
 use App\Modules\Leads\Livewire\WebsiteLeadsBoard;
 use App\Modules\Meta\Http\Controllers\ConversationMessageController;
 use App\Modules\Meta\Http\Controllers\FacebookConnectController;
@@ -171,6 +172,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/leads/{lead}/reveal', RevealContactController::class)->name('leads.reveal');
         Route::get('/logs', LogsPage::class)->name('logs');
         Route::get('/follow-ups', FollowUps::class)->name('follow-ups');
+        Route::get('/reach-out', ReachOutList::class)->name('reach-out');
         Route::get('/sales', SalesDashboard::class)->name('sales');
         Route::get('/targets', TargetsPage::class)->name('targets');
         Route::get('/clients', ClientsIndex::class)->name('clients.index');

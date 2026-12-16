@@ -21,6 +21,17 @@
             <x-ui.field label="Subject" name="emailSubject" required>
                 <x-ui.input wire:model="emailSubject" name="emailSubject" maxlength="200" />
             </x-ui.field>
+            @if (\App\Modules\Core\Support\Ai\Ai::enabled())
+                <div class="lq-mail-ai">
+                    <span class="lq-help">Not sure what to write? AI drafts a follow-up from their story; you read and change it before sending.</span>
+                    <button type="button" class="lq-btn lq-btn-secondary lq-btn-sm lq-csum-ai-btn" wire:click="draftEmail" wire:loading.attr="disabled" wire:target="draftEmail">
+                        <x-heroicon-m-sparkles wire:loading.remove wire:target="draftEmail" />
+                        <span class="lq-csum-spin" wire:loading wire:target="draftEmail" aria-hidden="true"></span>
+                        <span wire:loading.remove wire:target="draftEmail">Write with AI</span>
+                        <span wire:loading wire:target="draftEmail">Writing…</span>
+                    </button>
+                </div>
+            @endif
             <x-ui.field label="Message" name="emailBody" required>
                 <textarea class="lq-input" rows="9" wire:model="emailBody" name="emailBody" id="emailBody" data-draft
                     x-on:keydown.ctrl.enter.prevent="$el.form.requestSubmit()" x-on:keydown.meta.enter.prevent="$el.form.requestSubmit()"></textarea>

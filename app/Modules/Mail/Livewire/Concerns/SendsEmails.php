@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Livewire\Concerns;
 
+use App\Modules\Core\Support\Ai\Ai;
+use App\Modules\Core\Support\Ai\AiUnavailable;
+use App\Modules\Core\Support\CurrentBrand;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Support\ContactVisibility;
 use App\Modules\Mail\Actions\SendEmail;
+use App\Modules\Mail\Support\FollowUpDraft;
 use App\Modules\Mail\Support\Gmail;
 use App\Modules\Mail\Support\GmailUnavailable;
 use App\Modules\Sales\Models\Client;
@@ -78,6 +82,37 @@ trait SendsEmails
         $this->reset('emailCc', 'emailSubject', 'emailBody', 'emailFiles');
         $this->emailSent();
         $this->toastSuccess('Email sent', 'It went out from your Gmail and is in its Sent folder.');
+    }
+
+    /**
+     * "Write with AI": a follow-up drafted from what is known of them, put in the
+     * sheet for the person to read and change. Never over words already typed.
+     */
+    public function draftEmail(): void
+    {
+        $about = $this->emailable();
+        abort_unless(Ai::enabled(), 404);
+
+        if (trim($this->emailBody) !== '') {
+            $this->addError('emailBody', 'Empty the message first and AI writes one for you.');
+
+            return;
+        }
+
+        try {
+            $draft = FollowUpDraft::for($about, $this->user(), app(CurrentBrand::class)->get() ?? abort(404));
+        } catch (AiUnavailable $refused) {
+            $this->addError('emailBody', $refused->getMessage());
+
+            return;
+        }
+
+        $this->resetErrorBag('emailBody');
+        $this->emailBody = $draft['body'];
+
+        if (trim($this->emailSubject) === '') {
+            $this->emailSubject = $draft['subject'];
+        }
     }
 
     /** After an email: the screen shows it in its Emails tab. */

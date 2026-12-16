@@ -20,6 +20,16 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.70.0',
+        'date' => '2026-12-16',
+        'title' => 'Reach out: who should hear from us now',
+        'changes' => [
+            ['new', 'Reach out (main menu, with a count): the leads and clients you work who should hear from you now. They wrote and nobody answered, nobody has contacted them yet, a follow-up is overdue, no contact for 3 days with nothing planned, gone quiet for a month, or a client nobody spoke to in two weeks or with money still to come. Most urgent first.'],
+            ['new', 'Every lead has "At a glance": why it needs you now, when they got in touch, the first contact, our last contact, their last message, the next follow-up, and the emails, chat messages and notes so far.'],
+            ['new', 'Write with AI in the email sheet drafts a follow-up from what is known of the lead or client. You read and change it, then send it yourself; it never writes over words you typed. Email is on every row of Reach out too.'],
+        ],
+    ],
+    [
         'version' => '1.69.0',
         'date' => '2026-12-16',
         'title' => 'Clients: the whole story at a glance',
