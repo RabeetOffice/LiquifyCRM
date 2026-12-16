@@ -84,8 +84,8 @@ it('counts what each person did in the month', function (): void {
 
     $activity = TeamPerformance::activity($this->brandId, $this->ids, $this->month);
 
-    expect($activity[$this->ali->getKey()])->toBe(['notes' => 2, 'done' => 1, 'overdue' => 1, 'replies' => 1, 'moves' => 1, 'taken' => 1])
-        ->and($activity[$this->sara->getKey()])->toBe(['notes' => 0, 'done' => 0, 'overdue' => 0, 'replies' => 0, 'moves' => 0, 'taken' => 0]);
+    expect($activity[$this->ali->getKey()])->toBe(['notes' => 2, 'done' => 1, 'overdue' => 1, 'replies' => 1, 'emails' => 0, 'moves' => 1, 'taken' => 1])
+        ->and($activity[$this->sara->getKey()])->toBe(['notes' => 0, 'done' => 0, 'overdue' => 0, 'replies' => 0, 'emails' => 0, 'moves' => 0, 'taken' => 0]);
 
     Livewire::actingAs($this->admin)->test(TeamActivity::class, ['brand' => $this->brand])->assertOk()->assertSee('Notes written');
 });

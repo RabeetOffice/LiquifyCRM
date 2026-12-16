@@ -6,6 +6,7 @@ namespace App\Modules\Leads\Support;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Models\Message;
 use App\Modules\Sales\Models\Client;
 use App\Modules\Sales\Models\Sale;
@@ -113,14 +114,36 @@ final class ReachOut
             $row->direction === Message::IN ? $theirs[(int) $row->id] = $at : $ours[(int) $row->id] = $at;
         }
 
+        // Gmail (16 Dec 2026): an email is a message too.
+        $emailedUs = [];
+        $emailedThem = [];
+
+        if (Gmail::ready()) {
+            $emails = DB::table('email_messages')
+                ->join('email_threads', 'email_threads.id', '=', 'email_messages.email_thread_id')
+                ->whereIn('email_threads.lead_id', $ids)
+                ->groupBy('email_threads.lead_id', 'email_messages.direction')
+                ->selectRaw('email_threads.lead_id as id, email_messages.direction as direction, max(email_messages.sent_at) as at')
+                ->get();
+
+            foreach ($emails as $row) {
+                if ($row->at === null) {
+                    continue;
+                }
+
+                $at = CarbonImmutable::parse((string) $row->at, 'UTC');
+                $row->direction === 'in' ? $emailedUs[(int) $row->id] = $at : $emailedThem[(int) $row->id] = $at;
+            }
+        }
+
         $next = self::latest(DB::table('tasks')->whereIn('lead_id', $ids)->whereNull('done_at')->groupBy('lead_id')->selectRaw('lead_id as id, min(due_at) as at'));
 
         $states = [];
 
         foreach ($leads as $lead) {
             $id = (int) $lead->getKey();
-            $lastTeam = self::max($team[$id] ?? null, $ours[$id] ?? null);
-            $states[$id] = self::judge($lead, $lastTeam, $theirs[$id] ?? null, $next[$id] ?? null);
+            $lastTeam = self::max(self::max($team[$id] ?? null, $ours[$id] ?? null), $emailedThem[$id] ?? null);
+            $states[$id] = self::judge($lead, $lastTeam, self::max($theirs[$id] ?? null, $emailedUs[$id] ?? null), $next[$id] ?? null, $emailedThem[$id] ?? null);
         }
 
         return $states;
@@ -129,7 +152,7 @@ final class ReachOut
     /**
      * @return array{level: string, reasons: list<array{level: string, text: string}>, lastTeam: ?CarbonImmutable, lastTheirs: ?CarbonImmutable, next: ?CarbonImmutable}
      */
-    private static function judge(Lead $lead, ?CarbonImmutable $lastTeam, ?CarbonImmutable $lastTheirs, ?CarbonImmutable $next): array
+    private static function judge(Lead $lead, ?CarbonImmutable $lastTeam, ?CarbonImmutable $lastTheirs, ?CarbonImmutable $next, ?CarbonImmutable $lastEmail = null): array
     {
         $now = CarbonImmutable::now();
         $reasons = [];
@@ -146,7 +169,15 @@ final class ReachOut
 
         $planned = $next !== null && $next->greaterThanOrEqualTo($now);
 
-        if ($lastTeam !== null && ! $planned && $lastTeam->lessThan($now->subDays(self::QUIET_DAYS))) {
+        // Our email was the last word and no answer came: say so instead of "no contact".
+        $unansweredEmail = $lastEmail !== null && $lastEmail->equalTo($lastTeam ?? $lastEmail)
+            && ($lastTheirs === null || $lastTheirs->lessThan($lastEmail))
+            && $lastEmail->lessThan($now->subDays(self::QUIET_DAYS))
+            && $lastEmail->greaterThan($now->subDays(self::GONE_DAYS));
+
+        if ($unansweredEmail && ! $planned) {
+            $reasons[] = ['level' => 'soon', 'text' => 'You emailed '.self::ago($lastEmail).' and they have not answered'];
+        } elseif ($lastTeam !== null && ! $planned && $lastTeam->lessThan($now->subDays(self::QUIET_DAYS))) {
             $days = (int) $lastTeam->diffInDays($now);
             $reasons[] = $days >= self::GONE_DAYS
                 ? ['level' => 'urgent', 'text' => 'Gone quiet: no contact for '.$days.' days']

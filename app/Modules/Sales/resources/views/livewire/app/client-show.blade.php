@@ -143,6 +143,9 @@
                                         </span>
                                     </a>
                                     <div class="lq-row-tools">
+                                        @if ($emails['can'] ?? false)
+                                            <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" wire:click="emailFile({{ $file->getKey() }})" title="Email it to {{ $client->name }}" aria-label="Email {{ $file->original_name }}"><x-heroicon-o-paper-airplane /></button>
+                                        @endif
                                         <a class="lq-btn lq-btn-ghost lq-btn-icon" href="{{ $fileUrl }}" title="Download" aria-label="Download {{ $file->original_name }}"><x-heroicon-o-arrow-down-tray /></a>
                                         @can('deleteFile', [$client, $file])
                                             <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon lq-btn-icon-danger" wire:click="confirmRemoveFile({{ $file->getKey() }})" title="Remove" aria-label="Remove {{ $file->original_name }}"><x-heroicon-o-trash /></button>
@@ -201,7 +204,7 @@
                     @endif
                 @elseif ($tab === 'emails' && ($emails['shown'] ?? false))
                     <div class="px-6 py-5">
-                        @include('mail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
+                        @include('gmail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
                     </div>
                 @elseif ($tab === 'leads')
                     @if ($leads->isEmpty())
@@ -511,7 +514,7 @@
         @include('sales::partials.payment-sheet')
         @include('sales::partials.invoice-sheet')
         @if ($emails['can'] ?? false)
-            @include('mail::partials.compose-sheet', ['email' => $emails])
+            @include('gmail::partials.compose-sheet', ['email' => $emails])
         @endif
 
         <x-ui.modal model="showUpsell" title="Record an upsell" description="Another sale to this client. It is added to their story and counts towards this month's targets." size="sm">

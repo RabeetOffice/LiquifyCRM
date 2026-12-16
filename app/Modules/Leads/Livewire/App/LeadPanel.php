@@ -175,6 +175,13 @@ final class LeadPanel extends Component
         $this->leadId = $leadId;
         $this->page = $page;
         $this->authorize('view', $this->lead());
+
+        // A link from the bell or Emails opens on its tab (?tab=emails).
+        $asked = request()->query('tab');
+
+        if ($page && in_array($asked, ['notes', 'tasks', 'timeline', 'emails', 'chat'], true)) {
+            $this->tab = $asked;
+        }
     }
 
     // --------------------------------------------------------------- actions
@@ -965,6 +972,11 @@ final class LeadPanel extends Component
         }
 
         $threads = $canUpdate ? EmailHistory::forLead($lead) : new Collection;
+
+        // Opened: what came to this person's own mailbox is read now.
+        if ($this->tab === 'emails') {
+            EmailHistory::markRead($this->user(), $threads);
+        }
         $can = $this->canEmail($lead);
         $account = $can ? Gmail::accountOf($this->user()) : null;
 
@@ -977,6 +989,7 @@ final class LeadPanel extends Component
             'to' => $can ? (string) $lead->email : '',
             'name' => $lead->name,
             'draftKey' => 'email:'.$this->user()->getKey().':lead:'.$lead->getKey(),
+            'extras' => $can ? $this->emailExtras($lead) : ['files' => [], 'templates' => [], 'replying' => null],
         ];
     }
 

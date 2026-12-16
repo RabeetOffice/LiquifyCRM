@@ -12,6 +12,8 @@ use App\Modules\Core\Support\Ai\ContactMask;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Support\LeadSummary;
 use App\Modules\Leads\Support\ReachOut;
+use App\Modules\Mail\Models\EmailMessage;
+use App\Modules\Mail\Models\EmailThread;
 use App\Modules\Sales\Models\Client;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Sales\Support\ClientCare;
@@ -32,12 +34,17 @@ final class FollowUpDraft
      *
      * @throws AiUnavailable with words for the person who asked
      */
-    public static function for(Lead|Client $about, User $by, Brand $brand): array
+    public static function for(Lead|Client $about, User $by, Brand $brand, ?EmailThread $replyTo = null): array
     {
-        [$mask, $material] = $about instanceof Lead ? self::lead($about) : self::client($about, $by);
+        [$mask, $material] = $about instanceof Lead ? self::lead($about, $by) : self::client($about, $by);
+        $last = $replyTo !== null ? self::lastFromThem($replyTo, $mask) : '';
+
+        if ($last !== '') {
+            $material .= "\n\nTheir last email, to answer now:\n".$last;
+        }
 
         $answer = Ai::ask(
-            'Write a short, warm follow-up email in English from '.self::firstName($by).' at '.$brand->name.' to the person below, to move things on from where they stand. '
+            'Write a short, warm '.($last !== '' ? 'reply to their last email' : 'follow-up email').' in English from '.self::firstName($by).' at '.$brand->name.' to the person below, to move things on from where they stand. '
             .'Plain text, no markdown. The first line is "Subject: " and the subject, then an empty line, then the email: a greeting with their name, two to four short paragraphs, '
             .'and the sender\'s first name at the end. Never invent prices, dates, offers or promises that are not written below.'.LeadSummary::KEEP,
             $material,
@@ -48,11 +55,19 @@ final class FollowUpDraft
         return self::split(trim($mask->show($answer)));
     }
 
+    /** The words of their latest email in the conversation, without the quoted part, contacts hidden. */
+    private static function lastFromThem(EmailThread $thread, ContactMask $mask): string
+    {
+        $message = $thread->messages()->where('direction', EmailMessage::IN)->reorder()->latest('sent_at')->first();
+
+        return $message === null ? '' : $mask->hide(mb_substr(GmailMessage::withoutQuote((string) $message->body_text), 0, 1500));
+    }
+
     /** @return array{0: ContactMask, 1: string} */
-    private static function lead(Lead $lead): array
+    private static function lead(Lead $lead, User $by): array
     {
         $mask = LeadSummary::mask($lead);
-        $parts = LeadSummary::material($lead, $mask);
+        $parts = LeadSummary::material($lead, $mask, $by);
         $state = ReachOut::forLeads(new Collection([$lead]))[(int) $lead->getKey()] ?? null;
 
         if ($state !== null && $state['reasons'] !== []) {
@@ -71,7 +86,7 @@ final class FollowUpDraft
         $client->loadMissing(ClientCare::ready() ? ['department', 'owner'] : []);
 
         $mask = new ContactMask(array_values(array_filter([$client->name, ...$leads->pluck('name')->all()])));
-        $material = ClientSummary::material(ClientJourney::of($client, $by, $care, $leads, $sales), $leads, $mask);
+        $material = ClientSummary::material(ClientJourney::of($client, $by, $care, $leads, $sales), $leads, $mask, $by);
 
         return [$mask, "The person's name is ".$mask->hide($client->name).". They are already a client.\n\n".$material];
     }

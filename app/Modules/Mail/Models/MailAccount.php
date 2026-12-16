@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $last_error
  * @property string|null $history_id
  * @property CarbonImmutable|null $watch_expires_at
+ * @property CarbonImmutable|null $synced_at
  * @property CarbonImmutable|null $connected_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -38,7 +39,7 @@ class MailAccount extends Model
     /** Google stopped accepting the key (revoked, password changed, admin): the person connects again. */
     public const RECONNECT = 'reconnect';
 
-    protected $fillable = ['user_id', 'provider', 'address', 'google_sub', 'refresh_token', 'access_token', 'access_expires_at', 'scopes', 'status', 'last_error', 'connected_at'];
+    protected $fillable = ['user_id', 'provider', 'address', 'google_sub', 'refresh_token', 'access_token', 'access_expires_at', 'scopes', 'status', 'last_error', 'connected_at', 'history_id', 'synced_at'];
 
     protected $hidden = ['refresh_token', 'access_token'];
 
@@ -61,6 +62,7 @@ class MailAccount extends Model
             'access_token' => 'encrypted',
             'access_expires_at' => 'immutable_datetime',
             'watch_expires_at' => 'immutable_datetime',
+            'synced_at' => 'immutable_datetime',
             'connected_at' => 'immutable_datetime',
         ];
     }

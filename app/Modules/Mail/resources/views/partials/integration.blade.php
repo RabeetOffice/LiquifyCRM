@@ -67,7 +67,7 @@
             <span class="lq-guide-mark">4</span>
             <div>
                 <h3 class="lq-guide-title">Everyone connects their Gmail</h3>
-                <p class="lq-guide-text">Each person opens their profile, <strong>Email › Connect Gmail</strong>, and signs in on Google's page once. If Google says the app is blocked, the Workspace admin marks it Trusted under <strong>Security › API controls</strong>.</p>
+                <p class="lq-guide-text">Each person clicks <strong>Connect Gmail</strong> (dashboard banner, or Profile › Email) and signs in on Google's page once. From then on their emails with leads and clients come into LiquifyCRM within a minute by themselves: nothing else to set up. If Google says the app is blocked, the Workspace admin marks it Trusted under <strong>Security › API controls</strong>. People › Gmail connected shows who has connected, and an Admin can disconnect anybody there.</p>
             </div>
         </li>
     </ol>
@@ -82,7 +82,7 @@
                         <x-ui.avatar :name="$account->user->name ?? '?'" size="sm" />
                         <span class="min-w-0 flex-1">
                             <span class="lq-cell-title block truncate">{{ $account->user->name ?? 'Removed person' }}</span>
-                            <span class="lq-help block truncate">{{ $account->address }}</span>
+                            <span class="lq-help block truncate">{{ $account->address }}@if ($account->getAttribute('synced_at')) · checked {{ $account->getAttribute('synced_at')->diffForHumans() }}@endif @if ($account->last_error) · {{ $account->last_error }}@endif</span>
                         </span>
                         @if ($account->isActive())
                             <x-ui.badge color="success">Connected</x-ui.badge>

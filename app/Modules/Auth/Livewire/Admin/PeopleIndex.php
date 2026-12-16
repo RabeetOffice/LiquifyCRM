@@ -14,6 +14,9 @@ use App\Modules\Core\Livewire\Concerns\WithConfirmation;
 use App\Modules\Core\Livewire\Concerns\WithTableState;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
 use App\Modules\Core\Support\Audit;
+use App\Modules\Mail\Actions\DisconnectMailbox;
+use App\Modules\Mail\Models\MailAccount;
+use App\Modules\Mail\Support\Gmail;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -94,6 +97,34 @@ final class PeopleIndex extends Component
         $this->toastSuccess($suspending ? 'Account suspended' : 'Account reactivated');
     }
 
+    /** Gmail on People (user request, 16 Dec 2026): an Admin sees who connected and can disconnect anybody they may edit. */
+    public function confirmDisconnectGmail(int $userId): void
+    {
+        $user = $this->gmailPerson($userId);
+        $address = (string) MailAccount::query()->where('user_id', $user->getKey())->value('address');
+
+        $this->askConfirmation('disconnectGmail', [$userId], 'Disconnect '.$user->name.'\'s Gmail?', $address.' stops sending and receiving through LiquifyCRM. Emails already kept stay on their leads and clients, and they can connect again on their profile.', 'Disconnect', 'danger');
+    }
+
+    public function disconnectGmail(int $userId, DisconnectMailbox $disconnect): void
+    {
+        $user = $this->gmailPerson($userId);
+        /** @var User $actor */
+        $actor = auth()->user();
+        $disconnect->handle($user, $actor);
+
+        $this->toastSuccess('Gmail disconnected', $user->name.' was told on the bell.');
+    }
+
+    private function gmailPerson(int $userId): User
+    {
+        abort_unless(Gmail::ready() && (bool) auth()->user()?->isGlobalAdmin(), 403);
+        $user = User::query()->findOrFail($userId);
+        $this->authorize('update', $user);
+
+        return $user;
+    }
+
     public function confirmDelete(int $userId): void
     {
         $user = User::query()->findOrFail($userId);
@@ -165,6 +196,7 @@ final class PeopleIndex extends Component
             }])
             ->when($this->tab === 'admins', fn (Builder $query): Builder => $query->whereIn('role', $globalRoles))
             ->when($this->tab === 'staff', fn (Builder $query): Builder => $query->whereIn('role', $otherRoles))
+            ->when($this->tab === 'gmail' && Gmail::ready(), fn (Builder $query): Builder => $query->whereIn('id', MailAccount::query()->select('user_id')))
             ->when($this->tab === 'managers', fn (Builder $query): Builder => $query->whereHas('memberships', $inRole(BrandRole::Manager)))
             ->when($this->tab === 'agents', fn (Builder $query): Builder => $query->whereHas('memberships', $inRole(BrandRole::Agent)))
             ->when($brandId !== null && ! in_array($this->tab, ['managers', 'agents'], true), fn (Builder $query): Builder => $query->whereHas('memberships', fn (Builder $q): Builder => $q->withoutGlobalScopes()->where('brand_id', $brandId)))
@@ -178,12 +210,17 @@ final class PeopleIndex extends Component
             'passwordPerson' => $this->showPassword && $this->passwordFor !== null ? User::query()->find($this->passwordFor) : null,
             // IT opens no brand, so the brands are names, not links.
             'linkBrands' => (bool) auth()->user()?->isGlobalAdmin(),
+            // Each person's Gmail (address and status), for the badge and the Gmail tab.
+            'gmail' => Gmail::ready() ? MailAccount::query()->whereIn('user_id', $people->getCollection()->modelKeys())->get(['user_id', 'address', 'status', 'last_error', ...(Gmail::syncReady() ? ['synced_at'] : [])])->keyBy('user_id') : collect(),
+            'gmailOn' => Gmail::ready(),
+            'canDisconnect' => Gmail::ready() && (bool) auth()->user()?->isGlobalAdmin(),
             'counts' => [
                 'all' => User::query()->count(),
                 'admins' => User::query()->whereIn('role', $globalRoles)->count(),
                 'staff' => User::query()->whereIn('role', $otherRoles)->count(),
                 'managers' => User::query()->whereHas('memberships', fn (Builder $q): Builder => $q->withoutGlobalScopes()->where('role', BrandRole::Manager->value))->count(),
                 'agents' => User::query()->whereHas('memberships', fn (Builder $q): Builder => $q->withoutGlobalScopes()->where('role', BrandRole::Agent->value))->count(),
+                'gmail' => Gmail::ready() ? MailAccount::query()->count() : 0,
             ],
         ]);
     }

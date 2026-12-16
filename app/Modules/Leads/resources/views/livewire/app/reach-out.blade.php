@@ -79,7 +79,7 @@
     </x-ui.card>
 
     @if ($email !== null)
-        @include('mail::partials.compose-sheet', ['email' => $email])
+        @include('gmail::partials.compose-sheet', ['email' => $email])
     @endif
 
     @include('leads::livewire.app.partials.lead-sheet')

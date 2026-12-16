@@ -397,7 +397,7 @@
                         @livewire(\App\Modules\Meta\Livewire\App\ConversationThread::class, ['conversationId' => $conversationId], key('lead-thread-'.$conversationId))
                     </div>
                 @elseif ($shown === 'emails')
-                    @include('mail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
+                    @include('gmail::partials.emails', ['threads' => $emails['threads'], 'canEmail' => $emails['can']])
                 @elseif ($shown === 'notes')
                     <div class="flex flex-col gap-3">
                         @if ($can['update'])
@@ -774,7 +774,7 @@
     @include('sales::partials.payment-sheet')
     @include('sales::partials.invoice-sheet')
     @if ($emails['can'] ?? false)
-        @include('mail::partials.compose-sheet', ['email' => $emails])
+        @include('gmail::partials.compose-sheet', ['email' => $emails])
     @endif
 
     <x-ui.modal model="showWon" title="Mark as Won" description="Record the sale. The person becomes a client of this brand and the sale counts towards this month's targets." size="sm">

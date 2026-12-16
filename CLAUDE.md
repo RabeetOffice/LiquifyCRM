@@ -314,8 +314,21 @@ in the document's weekly phases; never skip a phase or silently change the desig
   (`ContactVisibility::canSeeFull`; a masked address would be in their Gmail's Sent). `EmailHistory::forClient`: the care
   team sees all, front sales its own mailbox and the leads it works. "Open in Gmail" only for the mailbox's owner. Merge
   moves threads, `DeleteLeadForever` deletes them (a client's stay). Integrations › Gmail is the Admins' set-up guide.
-  Phase 2 (receiving: Pub/Sub webhook, `history_id`, `watch_expires_at` are already columns) is not built. Tests:
-  `tests/Feature/Mail/GmailTest.php`.
+  Phases 2-4 (16 Dec 2026, 1.71.0; columns `mail_accounts.synced_at`, `email_threads.unread` / `last_inbound_at`,
+  `email_messages.snippet`, table `email_templates`, behind `Gmail::syncReady()` / `templatesReady()`): no Pub/Sub, `mail:sync`
+  every minute (`SyncMailbox`: history.list from `history_id`, the first time and after a lost history the last 30 / 7 days
+  without a bell; a message is kept only in a known thread or with a lead's / client's address in a brand the owner works
+  in, never a colleague's address; `GmailMessage` parses, `SafeEmailHtml` allowlists the HTML, shown in a sandboxed srcdoc
+  frame; attachments stay in Gmail, `MailAttachmentController` fetches them for `EmailHistory::canSee`). `Gmail::reads()`
+  skips a suspended person or a mailbox without `gmail.readonly`. Reply (`SendsEmails::replyEmail`, own mailbox only,
+  multipart upload with `threadId`, In-Reply-To / References), kept files (`EmailFiles`, `viewFile`), templates (`TemplatesPage`,
+  Admins and Managers; `EmailTemplates::fill`), "Then email it" on invoices, Emails screen (`EmailsInbox`, `EmailHistory::visibleTo`:
+  own mailbox, `workedBy` leads, `inCareOf` clients), Gmail on People (tab, badge, Admin disconnect with a bell). Google
+  Calendar is not built: ask first (its own scope). The module's views are `gmail::` (MailServiceProvider::viewNamespace):
+  `mail::` is Laravel's email templates and rendering an email in a request takes that name over. A won lead's email from
+  a mailbox that does not work the lead (Upsell) is filed on the client only (`SyncMailbox::about`). A busy mailbox is
+  worked through 150 a minute, `history_id` moves only once all were looked at (cache `mail-sync-seen:`). The AI reads a
+  lead's emails only for a reader who may `update` it with the contact open (`LeadSummary::material` $readBy). Tests: `tests/Feature/Mail/GmailTest.php`, `GmailReceiveTest.php`.
 - Client summary (user request, 16 Dec 2026, 1.69.0): `ClientJourney::of()` builds the client page's Summary (steps with days, money of the
   sales the viewer sees, counts) and its Timeline tab from what the page already shows: `Lead::visibleTo()` enquiries, their `sales.*`
   lines only for whoever may `update` the enquiry or the care team, the client's own lines only for the care team, never

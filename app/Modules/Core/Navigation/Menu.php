@@ -15,6 +15,8 @@ use App\Modules\Leads\Livewire\App\LeadsTaken;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Support\ReachOut;
 use App\Modules\Leads\Support\WebsiteLeads;
+use App\Modules\Mail\Support\EmailHistory;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Models\Conversation;
 use App\Modules\Resources\Support\BrandResources;
 use App\Modules\Sales\Enums\ClientStage;
@@ -129,6 +131,15 @@ final class Menu
                 }),
             ];
 
+        // Emails with leads and clients (Gmail phase 2, 16 Dec 2026), with this person's unread.
+        if (Gmail::enabled()) {
+            $main[] = self::item('Emails', 'heroicon-o-envelope', route('brand.emails', $params), $isActive('brand.emails'), function () use ($user): ?string {
+                $count = EmailHistory::unread($user);
+
+                return $count > 0 ? (string) $count : null;
+            });
+        }
+
         // One tab for everything of the website chat (user request, 4 Nov 2026): who is on the website now, the saved
         // replies and the chat boxes' settings sit inside it, and what comes next goes there too.
         $chatTab = self::liveChatTab($user, $brand, $params, $isActive);
@@ -176,6 +187,11 @@ final class Menu
                 // The brand's own steps of the pipeline (12 Nov 2026).
                 self::item('Pipeline stages', 'heroicon-o-queue-list', route('brand.leads.stages', $params), $isActive('brand.leads.stages')),
             ];
+
+            // The brand's email templates (Gmail phase 3, 16 Dec 2026): Admins and Managers write them, everybody uses them.
+            if (Gmail::enabled()) {
+                $settings[] = self::item('Email templates', 'heroicon-o-document-duplicate', route('brand.email-templates', $params), $isActive('brand.email-templates'));
+            }
 
             // Logs and the bin of deleted leads are for Admins only.
             if ($user->isGlobalAdmin()) {

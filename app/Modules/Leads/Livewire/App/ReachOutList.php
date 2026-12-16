@@ -106,6 +106,7 @@ final class ReachOutList extends Component
                 'to' => (string) $about->email,
                 'name' => $about->name,
                 'draftKey' => 'email:'.$user->getKey().':'.$this->emailFor,
+                'extras' => $this->emailExtras($about),
             ],
         ]);
     }

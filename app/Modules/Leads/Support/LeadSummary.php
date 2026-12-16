@@ -12,6 +12,9 @@ use App\Modules\Core\Support\Ai\ContactMask;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadNote;
 use App\Modules\Leads\Models\Task;
+use App\Modules\Mail\Models\EmailMessage;
+use App\Modules\Mail\Support\Gmail;
+use App\Modules\Mail\Support\GmailMessage;
 use App\Modules\Meta\Models\Conversation;
 
 /**
@@ -27,11 +30,13 @@ final class LeadSummary
 
     private const NOTES = 15;
 
+    private const EMAILS = 4;
+
     /** @throws AiUnavailable with words for the person who asked */
     public static function of(Lead $lead, User $by): string
     {
         $mask = self::mask($lead);
-        $parts = self::material($lead, $mask);
+        $parts = self::material($lead, $mask, $by);
 
         if (count($parts) === 1) {
             throw new AiUnavailable('There is nothing on this lead to summarise yet.');
@@ -58,7 +63,7 @@ final class LeadSummary
      *
      * @return list<string>
      */
-    public static function material(Lead $lead, ContactMask $mask): array
+    public static function material(Lead $lead, ContactMask $mask, ?User $readBy = null): array
     {
         $lead->loadMissing(['status', 'notes', 'tasks']);
         $parts = ['Stage: '.$lead->status->name.'. Arrived '.$lead->created_at?->format('j M Y').'.'];
@@ -90,7 +95,33 @@ final class LeadSummary
             $parts[] = "Their chat with the team:\n".$said;
         }
 
+        // Gmail (16 Dec 2026): the last emails each way, the new words only, contacts hidden.
+        // Only for somebody who may read them: they work the lead and see its contact (the emails tab's rule).
+        $emails = $readBy !== null && $readBy->can('update', $lead) && app(ContactVisibility::class)->canSeeFull($readBy, $lead) ? self::emails($lead, $mask) : '';
+
+        if ($emails !== '') {
+            $parts[] = "Emails, oldest first:\n".$emails;
+        }
+
         return $parts;
+    }
+
+    private static function emails(Lead $lead, ContactMask $mask): string
+    {
+        if (! Gmail::ready()) {
+            return '';
+        }
+
+        $messages = EmailMessage::query()
+            ->whereHas('thread', fn ($thread) => $thread->where('lead_id', $lead->getKey()))
+            ->latest('sent_at')
+            ->limit(self::EMAILS)
+            ->get()
+            ->reverse();
+
+        return $mask->hide($messages->map(fn (EmailMessage $message): string => '- '.$message->sent_at?->format('j M').' '.($message->isOutgoing() ? 'we wrote' : 'they wrote')
+            .($message->subject ? ' "'.mb_substr($message->subject, 0, 100).'"' : '').': '
+            .mb_substr(trim((string) preg_replace('/\s+/u', ' ', GmailMessage::withoutQuote((string) $message->body_text))), 0, 400))->implode("\n"));
     }
 
     /** What the person asked for: the form's answers and their message, contacts hidden. Empty when they said nothing. */

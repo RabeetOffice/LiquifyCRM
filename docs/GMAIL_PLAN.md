@@ -3,7 +3,7 @@
 User request, 15 Dec 2026: every person connects their Gmail, sends email from LiquifyCRM through it, sees new
 client email here or opens it in their Gmail tab, so every client's emails and proposals are tracked in one place.
 The user's agents are on **Google Workspace** (company addresses), decided 15 Dec 2026.
-Status: **phase 1 built on 15 Dec 2026 (1.68.0)**: connect, send from a lead or client, Emails tab, Integrations › Gmail. Not yet tried with the real Google project (keys not on the server yet). Phases 2 to 4 not built.
+Status: **phase 1 built on 15 Dec 2026 (1.68.0)**, live with the real keys since 16 Dec. **Phases 2 to 4 built on 16 Dec 2026 (1.71.0, local, not pushed)**: receiving by an every-minute read (`mail:sync`, no Pub/Sub: decided while the user was away, the plan named it as the simpler way; Pub/Sub can be added later for seconds instead of a minute), Emails screen, Reply in the same conversation, files opened through LiquifyCRM, templates, kept files and invoices attached, AI drafts that read their last email, emails in Reach out, the AI summaries and Team › Activity, Gmail status and Admin disconnect on People. **Not built: Google Calendar** (it needs its own permission from every person: ask the user first).
 
 ## What the user gets
 

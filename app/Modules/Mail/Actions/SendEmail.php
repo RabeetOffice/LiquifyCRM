@@ -14,10 +14,12 @@ use App\Modules\Mail\Support\Gmail;
 use App\Modules\Mail\Support\GmailApi;
 use App\Modules\Mail\Support\GmailUnavailable;
 use App\Modules\Sales\Models\Client;
+use App\Modules\Sales\Models\ClientFile;
 use App\Modules\Sales\Support\ClientCare;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -36,8 +38,10 @@ final class SendEmail
     /**
      * @param  list<string>  $cc
      * @param  list<UploadedFile>  $files
+     * @param  list<ClientFile>  $stored  files already kept on the client or lead (an invoice, a proposal); the caller checks who may open them
+     * @param  EmailThread|null  $replyTo  a conversation in the sender's own mailbox: the email stays in it
      */
-    public function handle(User $by, Lead|Client $about, string $to, array $cc, string $subject, string $body, array $files = []): EmailMessage
+    public function handle(User $by, Lead|Client $about, string $to, array $cc, string $subject, string $body, array $files = [], array $stored = [], ?EmailThread $replyTo = null): EmailMessage
     {
         $account = Gmail::accountOf($by);
 
@@ -55,15 +59,23 @@ final class SendEmail
 
         $subject = trim($subject);
         $body = rtrim($body);
-        $email = $this->message($account, $by, $to, $cc, $subject, $body, $files);
-        $sent = GmailApi::send($account, $email->toString());
+        // Only a conversation of this person's own mailbox can be answered in place; any other starts a new one.
+        $replyTo = $replyTo !== null && $replyTo->mailbox === $account->address ? $replyTo : null;
+        $email = $this->message($account, $by, $to, $cc, $subject, $body, $files, $stored, $replyTo);
+        $sent = GmailApi::send($account, $email->toString(), $replyTo?->gmail_thread_id);
+        $named = [
+            ...array_map(fn (UploadedFile $file): array => ['name' => $file->getClientOriginalName(), 'size' => (int) $file->getSize(), 'type' => (string) $file->getMimeType()], $files),
+            ...array_map(fn (ClientFile $file): array => ['name' => $file->original_name, 'size' => (int) $file->size, 'type' => (string) ($file->mime ?? 'application/octet-stream')], $stored),
+        ];
 
-        return DB::transaction(function () use ($by, $about, $account, $to, $cc, $subject, $body, $files, $email, $sent): EmailMessage {
+        return DB::transaction(function () use ($by, $about, $account, $to, $cc, $subject, $body, $named, $email, $sent): EmailMessage {
             [$leadId, $clientId] = $this->links($about);
 
-            $thread = EmailThread::query()->firstOrNew(['mailbox' => $account->address, 'gmail_thread_id' => $sent['threadId']]);
+            // The minute's read of the mailbox may have kept this conversation (or this very email) a moment ago.
+            $thread = EmailThread::query()->acrossBrands()->where('mailbox', $account->address)->where('gmail_thread_id', $sent['threadId'])->first()
+                ?? new EmailThread(['mailbox' => $account->address, 'gmail_thread_id' => $sent['threadId']]);
             $thread->fill([
-                'brand_id' => (int) $about->brand_id,
+                'brand_id' => $thread->exists ? $thread->brand_id : (int) $about->brand_id,
                 'user_id' => $by->getKey(),
                 'lead_id' => $thread->lead_id ?? $leadId,
                 'client_id' => $thread->client_id ?? $clientId,
@@ -71,10 +83,11 @@ final class SendEmail
                 'last_message_at' => now(),
             ])->save();
 
-            $message = EmailMessage::query()->create([
-                'brand_id' => (int) $about->brand_id,
+            $message = EmailMessage::query()->acrossBrands()->firstOrCreate([
                 'email_thread_id' => $thread->getKey(),
                 'gmail_message_id' => $sent['id'],
+            ], [
+                'brand_id' => (int) $about->brand_id,
                 'message_id_header' => $email->getHeaders()->get('Message-ID')?->getBodyAsString(),
                 'direction' => EmailMessage::OUT,
                 'from_address' => $account->address,
@@ -82,7 +95,8 @@ final class SendEmail
                 'cc' => $cc !== [] ? $cc : null,
                 'subject' => $subject,
                 'body_text' => $body,
-                'attachments' => $files !== [] ? array_map(fn (UploadedFile $file): array => ['name' => $file->getClientOriginalName(), 'size' => (int) $file->getSize(), 'type' => (string) $file->getMimeType()], $files) : null,
+                'attachments' => $named !== [] ? $named : null,
+                ...(Gmail::syncReady() ? ['snippet' => mb_substr(trim((string) preg_replace('/\s+/u', ' ', $body)), 0, 200)] : []),
                 'sent_by' => $by->getKey(),
                 'sent_at' => now(),
             ]);
@@ -92,7 +106,7 @@ final class SendEmail
             }
 
             // The subject only: the words stay in the email itself.
-            Audit::log('mail.sent', $about, ['thread_id' => $thread->getKey(), 'subject' => mb_substr($subject, 0, 140), 'files' => count($files)], 'Email sent', causer: $by, logName: $about instanceof Lead ? 'leads' : 'sales');
+            Audit::log('mail.sent', $about, ['thread_id' => $thread->getKey(), 'subject' => mb_substr($subject, 0, 140), 'files' => count($named)], 'Email sent', causer: $by, logName: $about instanceof Lead ? 'leads' : 'sales');
 
             return $message;
         });
@@ -101,8 +115,9 @@ final class SendEmail
     /**
      * @param  list<string>  $cc
      * @param  list<UploadedFile>  $files
+     * @param  list<ClientFile>  $stored
      */
-    private function message(MailAccount $account, User $by, string $to, array $cc, string $subject, string $body, array $files): Email
+    private function message(MailAccount $account, User $by, string $to, array $cc, string $subject, string $body, array $files, array $stored, ?EmailThread $replyTo): Email
     {
         $email = (new Email)
             ->from(new Address($account->address, $by->name))
@@ -117,6 +132,29 @@ final class SendEmail
 
         foreach ($files as $file) {
             $email->attachFromPath((string) $file->getRealPath(), $file->getClientOriginalName(), $file->getMimeType() ?: 'application/octet-stream');
+        }
+
+        foreach ($stored as $file) {
+            $bytes = Storage::disk($file->disk)->get($file->path);
+
+            if (! is_string($bytes)) {
+                throw new GmailUnavailable($file->original_name.' is no longer in the storage, so nothing was sent.');
+            }
+
+            $email->attach($bytes, $file->original_name, $file->mime ?: 'application/octet-stream');
+        }
+
+        // A reply names the emails it answers, so every mail program keeps them together.
+        if ($replyTo !== null) {
+            $ids = $replyTo->messages()->whereNotNull('message_id_header')->pluck('message_id_header')->map(fn ($id): string => trim((string) $id, '<> '))
+                // Only well-formed ids: an outside sender's odd one is left out instead of stopping the reply.
+                ->filter(fn (string $id): bool => preg_match('/^[A-Za-z0-9!#$%&\'*+\/=?^_`{|}~.-]+@[A-Za-z0-9.-]+$/', $id) === 1)
+                ->values()->all();
+
+            if ($ids !== []) {
+                $email->getHeaders()->addIdHeader('In-Reply-To', $ids[count($ids) - 1]);
+                $email->getHeaders()->addIdHeader('References', array_slice($ids, -10));
+            }
         }
 
         // Our own Message-ID, kept, so a later reply can stay in the same Gmail conversation.

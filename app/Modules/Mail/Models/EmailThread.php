@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $client_id
  * @property string|null $subject
  * @property CarbonImmutable|null $last_message_at
+ * @property bool $unread a new email from them its owner has not opened (phase 2, Gmail::syncReady())
+ * @property CarbonImmutable|null $last_inbound_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User|null $user
@@ -38,13 +40,13 @@ class EmailThread extends Model
     /** A new email reloads only the screens that show conversations (see Live). */
     public const LIVE_CHAT = true;
 
-    protected $fillable = ['brand_id', 'user_id', 'mailbox', 'gmail_thread_id', 'lead_id', 'client_id', 'subject', 'last_message_at'];
+    protected $fillable = ['brand_id', 'user_id', 'mailbox', 'gmail_thread_id', 'lead_id', 'client_id', 'subject', 'last_message_at', 'unread', 'last_inbound_at'];
 
     protected $attributes = ['lead_id' => null, 'client_id' => null, 'subject' => null, 'last_message_at' => null];
 
     protected function casts(): array
     {
-        return ['last_message_at' => 'immutable_datetime'];
+        return ['last_message_at' => 'immutable_datetime', 'last_inbound_at' => 'immutable_datetime', 'unread' => 'boolean'];
     }
 
     /** @return BelongsTo<User, $this> */

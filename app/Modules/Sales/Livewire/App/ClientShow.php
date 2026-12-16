@@ -89,6 +89,13 @@ final class ClientShow extends Component
         $this->brand = $brand;
         $this->client = $client;
         $this->authorize('view', $client);
+
+        // A link from the bell or Emails opens on its tab (?tab=emails).
+        $asked = request()->query('tab');
+
+        if (in_array($asked, ['story', 'timeline', 'files', 'notes', 'emails', 'leads'], true)) {
+            $this->tab = $asked;
+        }
     }
 
     // ------------------------------------------------------ the client's details
@@ -707,6 +714,10 @@ final class ClientShow extends Component
         $user = $this->user();
         $threads = EmailHistory::forClient($this->client, $user, $care, $leads->modelKeys(), $leads->filter(fn (Lead $lead): bool => $user->can('update', $lead))->modelKeys());
         $can = $this->canEmail($this->client);
+
+        if ($this->tab === 'emails') {
+            EmailHistory::markRead($user, $threads);
+        }
         $account = $can ? Gmail::accountOf($this->user()) : null;
 
         return [
@@ -718,6 +729,7 @@ final class ClientShow extends Component
             'to' => $can ? (string) $this->client->email : '',
             'name' => $this->client->name,
             'draftKey' => 'email:'.$this->user()->getKey().':client:'.$this->client->getKey(),
+            'extras' => $can ? $this->emailExtras($this->client) : ['files' => [], 'templates' => [], 'replying' => null],
         ];
     }
 

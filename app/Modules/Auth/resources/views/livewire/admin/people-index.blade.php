@@ -9,7 +9,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="lq-tabs" role="tablist">
-            @foreach (array_filter(['all' => 'Everyone', 'admins' => 'Admins', 'staff' => $counts['staff'] > 0 || $tab === 'staff' ? 'IT and website leads' : null, 'managers' => 'Managers', 'agents' => 'Agents']) as $key => $label)
+            @foreach (array_filter(['all' => 'Everyone', 'admins' => 'Admins', 'staff' => $counts['staff'] > 0 || $tab === 'staff' ? 'IT and website leads' : null, 'managers' => 'Managers', 'agents' => 'Agents', 'gmail' => $gmailOn ? 'Gmail connected' : null]) as $key => $label)
                 <button type="button" role="tab" wire:click="$set('tab', '{{ $key }}')" @class(['lq-tab', 'lq-tab-active' => $tab === $key]) aria-selected="{{ $tab === $key ? 'true' : 'false' }}">
                     {{ $label }} <span class="lq-muted lq-tabular">{{ $counts[$key] }}</span>
                 </button>
@@ -109,7 +109,21 @@
                                         </{{ $linkBrands ? 'a' : 'span' }}>
                                     @endif
                                 </td>
-                                <td><x-ui.badge :color="$person->status->getColor()">{{ $person->status->getLabel() }}</x-ui.badge></td>
+                                <td>
+                                    <span class="lq-person-status">
+                                        <x-ui.badge :color="$person->status->getColor()">{{ $person->status->getLabel() }}</x-ui.badge>
+                                        @if ($gmailOn)
+                                            @php $mailbox = $gmail->get($person->getKey()); @endphp
+                                            @if ($mailbox === null)
+                                                <span class="lq-gmail-tag lq-gmail-tag-off" title="Gmail not connected"><x-ui.brand-icon name="gmail" /> Not connected</span>
+                                            @elseif ($mailbox->status === \App\Modules\Mail\Models\MailAccount::RECONNECT)
+                                                <span class="lq-gmail-tag lq-gmail-tag-warn" title="Google stopped accepting {{ $mailbox->address }}: they need to connect again"><x-ui.brand-icon name="gmail" /> Needs connecting again</span>
+                                            @else
+                                                <span class="lq-gmail-tag" title="{{ $mailbox->address }}{{ $mailbox->getAttribute('synced_at') ? ' · checked '.$mailbox->getAttribute('synced_at')->diffForHumans() : '' }}{{ $mailbox->last_error ? ' · '.$mailbox->last_error : '' }}"><x-ui.brand-icon name="gmail" /> <span class="lq-gmail-tag-text">{{ $mailbox->address }}</span></span>
+                                            @endif
+                                        @endif
+                                    </span>
+                                </td>
                                 <td class="lq-muted whitespace-nowrap lq-col-wide">{{ $person->last_login_at?->diffForHumans() ?? 'never' }}</td>
                                 <td class="lq-table-end">
                                     <div class="lq-row-tools">
@@ -119,6 +133,11 @@
                                         @can('changePassword', $person)
                                             <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" wire:click="openPassword({{ $person->getKey() }})" title="Set a new password" aria-label="Set a new password for {{ $person->name }}"><x-heroicon-o-key /></button>
                                         @endcan
+                                        @if ($canDisconnect && $gmail->has($person->getKey()))
+                                            @can('update', $person)
+                                                <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" wire:click="confirmDisconnectGmail({{ $person->getKey() }})" title="Disconnect their Gmail" aria-label="Disconnect {{ $person->name }}'s Gmail"><x-heroicon-o-link-slash /></button>
+                                            @endcan
+                                        @endif
                                         @can('suspend', $person)
                                             @php $toggle = $person->isSuspended() ? 'Reactivate' : 'Suspend'; @endphp
                                             <button type="button" class="lq-btn lq-btn-ghost lq-btn-icon" wire:click="confirmToggle({{ $person->getKey() }})" title="{{ $toggle }}" aria-label="{{ $toggle }} {{ $person->name }}">@svg($person->isSuspended() ? 'heroicon-o-check-circle' : 'heroicon-o-no-symbol')</button>

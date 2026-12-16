@@ -26,7 +26,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $subject
  * @property string|null $body_text
  * @property string|null $body_html
- * @property list<array{name: string, size: int, type: string}>|null $attachments
+ * @property string|null $snippet the first words, for lists (phase 2)
+ * @property list<array{name: string, size: int, type: string, id?: string}>|null $attachments
  * @property int|null $sent_by
  * @property CarbonImmutable|null $sent_at
  * @property CarbonImmutable|null $created_at
@@ -44,7 +45,7 @@ class EmailMessage extends Model
 
     public const OUT = 'out';
 
-    protected $fillable = ['brand_id', 'email_thread_id', 'gmail_message_id', 'message_id_header', 'direction', 'from_address', 'to', 'cc', 'subject', 'body_text', 'body_html', 'attachments', 'sent_by', 'sent_at'];
+    protected $fillable = ['brand_id', 'email_thread_id', 'gmail_message_id', 'message_id_header', 'direction', 'from_address', 'to', 'cc', 'subject', 'snippet', 'body_text', 'body_html', 'attachments', 'sent_by', 'sent_at'];
 
     protected $hidden = ['body_text', 'body_html'];
 

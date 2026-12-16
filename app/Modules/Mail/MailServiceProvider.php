@@ -13,4 +13,17 @@ use App\Modules\Core\ModuleServiceProvider;
 final class MailServiceProvider extends ModuleServiceProvider
 {
     protected string $module = 'Mail';
+
+    /**
+     * The views are `gmail::`: `mail::` is Laravel's own (the email templates), and rendering an email in a
+     * request takes that name over, so a screen drawn after it could not find these views any more.
+     */
+    protected function viewNamespace(): string
+    {
+        return 'gmail';
+    }
+
+    protected array $commands = [
+        Console\SyncMailboxesCommand::class,
+    ];
 }

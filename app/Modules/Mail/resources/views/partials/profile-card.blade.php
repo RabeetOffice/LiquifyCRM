@@ -1,5 +1,5 @@
 {{-- Profile › Email: this person's own Gmail. Expects $account (?MailAccount) and $notice (?array). --}}
-<x-ui.card id="email" title="Email" description="Connect your work Gmail and the emails you send leads and clients from LiquifyCRM go out from it. Their replies come back to your Gmail as always.">
+<x-ui.card id="email" title="Email" description="Connect your work Gmail: the emails you send leads and clients from LiquifyCRM go out from it, and their emails to you show on the lead or client within a minute, as well as in your Gmail.">
     @if (is_array($notice))
         <div @class(['lq-alert mb-4', 'lq-alert-'.($notice['type'] ?? 'info') => in_array($notice['type'] ?? '', ['success', 'warning', 'danger'], true)]) role="status">
             <x-heroicon-o-information-circle />
@@ -13,8 +13,11 @@
             @if ($account)
                 <p class="lq-cell-title truncate">{{ $account->address }}</p>
                 <p class="lq-help">
-                    @if ($account->isActive())
-                        Connected {{ $account->connected_at?->diffForHumans() }}.
+                    @if ($account->isActive() && ! $account->hasScope(\App\Modules\Mail\Support\Gmail::SCOPE_READ))
+                        Connected for sending only. Connect it again to see their emails here too.
+                    @elseif ($account->isActive())
+                        Connected {{ $account->connected_at?->diffForHumans() }}.@if ($account->getAttribute('synced_at')) New email checked {{ $account->getAttribute('synced_at')->diffForHumans() }}.@endif
+                        @if ($account->last_error) <span class="lq-text-warn">{{ $account->last_error }}</span>@endif
                     @else
                         Google no longer accepts LiquifyCRM for this mailbox. Connect it again.
                     @endif
@@ -32,7 +35,7 @@
     </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-2">
-        @if (! $account || ! $account->isActive())
+        @if (! $account || ! $account->isActive() || ! $account->hasScope(\App\Modules\Mail\Support\Gmail::SCOPE_READ))
             <x-ui.button variant="secondary" :href="route('mail.google.connect')" :navigate="false"><x-ui.brand-icon name="gmail" /> Connect Gmail</x-ui.button>
         @endif
         @if ($account)

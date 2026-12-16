@@ -45,7 +45,7 @@ final class ClientSummary
         }
 
         $mask = new ContactMask(array_values(array_filter($names)));
-        $text = self::material($journey, $leads, $mask);
+        $text = self::material($journey, $leads, $mask, $by);
 
         $answer = Cache::remember('client-summary:'.$client->getKey().':'.$by->getKey().':'.md5($text), now()->addHours(self::KEEP_HOURS), fn (): string => Ai::ask(
             'Summarise this client for a colleague. Write in English. First one plain sentence on who they are and where things stand. Then at most six short lines, each starting with "- ": where they came from and what they wanted, how it went step by step with the dates, what the team did (emails, chats, calls, follow-ups), and what should happen next. Say only what is written below and never mention money.'.LeadSummary::KEEP,
@@ -63,7 +63,7 @@ final class ClientSummary
      * @param  array{steps: list<array{key: string, label: string, at: mixed, detail: string, done: bool}>, counts: array<string, int>, timeline: Collection<int, Activity>, source: ?Lead}  $journey
      * @param  Collection<int, Lead>  $leads
      */
-    public static function material(array $journey, Collection $leads, ContactMask $mask): string
+    public static function material(array $journey, Collection $leads, ContactMask $mask, ?User $readBy = null): string
     {
         $steps = collect($journey['steps'])->map(fn (array $step): string => '- '.$step['label'].': '.($step['at'] !== null ? $step['at']->format('j M Y').', ' : '').$step['detail']);
         $parts = ["The client's steps:\n".$mask->hide($steps->implode("\n"))];
@@ -73,7 +73,7 @@ final class ClientSummary
 
         // The latest enquiries in full (what they asked for, notes, open follow-ups, the chat), at most two.
         foreach ($leads->sortByDesc('created_at')->take(2) as $lead) {
-            $parts[] = "An enquiry:\n".implode("\n", LeadSummary::material($lead, $mask));
+            $parts[] = "An enquiry:\n".implode("\n", LeadSummary::material($lead, $mask, $readBy));
         }
 
         // The rest of the story from the timeline, oldest first; sales lines carry amounts and stay out.

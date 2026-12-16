@@ -44,6 +44,24 @@ final class Gmail
         return self::$ready = self::$ready || KnownSchema::table('email_messages');
     }
 
+    /** Phase 2 (16 Dec 2026): receiving and unread threads, after "Update system". */
+    public static function syncReady(): bool
+    {
+        return self::ready() && KnownSchema::column('email_threads', 'unread');
+    }
+
+    public static function templatesReady(): bool
+    {
+        return self::ready() && KnownSchema::table('email_templates');
+    }
+
+    /** New email is read from a mailbox connected with the reading permission, whose owner still works here. */
+    public static function reads(MailAccount $account): bool
+    {
+        return self::configured() && self::syncReady() && $account->isActive() && $account->hasScope(self::SCOPE_READ)
+            && ! $account->user->isSuspended();
+    }
+
     /** The keys of the Google Cloud project are in .env. */
     public static function configured(): bool
     {

@@ -32,6 +32,13 @@
         <x-ui.field label="Note" name="invoiceNote">
             <textarea class="lq-input" rows="2" wire:model="invoiceNote" name="invoiceNote" id="invoiceNote"></textarea>
         </x-ui.field>
+        @if ($emails['can'] ?? false)
+            {{-- Gmail phase 3: the email sheet opens with the invoice attached, for the person to send. --}}
+            <label class="lq-check">
+                <input type="checkbox" wire:model="invoiceThenEmail">
+                <span>Then email it to them from my Gmail</span>
+            </label>
+        @endif
     </form>
     <x-slot:footer>
         <x-ui.button variant="ghost" wire:click="$set('showInvoice', false)">Cancel</x-ui.button>

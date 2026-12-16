@@ -59,6 +59,9 @@ Schedule::command('model:prune', ['--model' => [InboundEvent::class, MonitoredSc
 // Follow-ups: the owner hears 10, 5 and 1 minutes before (bell, chime, desktop alert, push).
 Schedule::command('followups:remind')->everyMinute()->withoutOverlapping(5)->runInBackground()->doNotMonitor();
 
+// Gmail phase 2 (16 Dec 2026): new email of leads and clients from every connected mailbox.
+Schedule::command('mail:sync')->everyMinute()->withoutOverlapping(5)->runInBackground()->doNotMonitor();
+
 // New leads by email: one summary per person every three hours, on the hour, instead of an email a lead.
 Schedule::command('leads:digest')->cron('0 */3 * * *')->timezone((string) config('liquify.default_timezone'))->withoutOverlapping(30)->runInBackground()->doNotMonitor();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Support;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Core\Support\Live;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Mail\Models\EmailThread;
 use App\Modules\Sales\Models\Client;
@@ -62,5 +63,76 @@ final class EmailHistory
     private static function load(Builder $query): Collection
     {
         return $query->with(['messages.sender', 'user'])->latest('last_message_at')->latest('id')->limit(50)->get();
+    }
+
+    /**
+     * Whether this person may read one conversation, by the same rules as the Emails tabs: their own mailbox; a
+     * lead's for whoever may `update` the lead; a client's for the people looking after it (`care`), or front
+     * sales for the enquiry it works.
+     */
+    public static function canSee(EmailThread $thread, User $user): bool
+    {
+        if ((int) $thread->user_id === (int) $user->getKey() || $user->isGlobalAdmin()) {
+            return true;
+        }
+
+        $lead = $thread->lead_id !== null ? Lead::query()->find($thread->lead_id) : null;
+
+        if ($lead !== null && $user->can('update', $lead)) {
+            return true;
+        }
+
+        $client = $thread->client_id !== null ? Client::query()->find($thread->client_id) : null;
+
+        return $client !== null && $user->can('care', $client);
+    }
+
+    /**
+     * Every conversation this person may read in the brand, for the Emails screen: their own mailbox, the leads
+     * they work, the clients they look after. Unread of their own first.
+     *
+     * @return Builder<EmailThread>
+     */
+    public static function visibleTo(User $user): Builder
+    {
+        $query = EmailThread::query();
+
+        if ($user->isGlobalAdmin()) {
+            return $query;
+        }
+
+        $leads = Lead::query()->workedBy($user)->select('id');
+        $clients = Client::query()->inCareOf($user)->select('id');
+
+        return $query->where(fn (Builder $mine): Builder => $mine
+            ->where('user_id', $user->getKey())
+            ->orWhereIn('lead_id', $leads)
+            // A client's conversations for the people looking after it (front sales: its own above, and its leads').
+            ->orWhereIn('client_id', $clients));
+    }
+
+    /**
+     * The person opened these conversations: what came to their own mailbox is read now.
+     *
+     * @param  Collection<int, EmailThread>  $threads
+     */
+    public static function markRead(User $user, Collection $threads): void
+    {
+        if (! Gmail::syncReady()) {
+            return;
+        }
+
+        $ids = $threads->filter(fn (EmailThread $thread): bool => (int) $thread->user_id === (int) $user->getKey() && $thread->unread)->modelKeys();
+
+        if ($ids !== []) {
+            EmailThread::query()->whereKey($ids)->update(['unread' => false]);
+            Live::touchChat((int) $threads->first()?->brand_id);
+        }
+    }
+
+    /** How many conversations of this person's own mailbox wait to be read, in the current brand. */
+    public static function unread(User $user): int
+    {
+        return Gmail::syncReady() ? EmailThread::query()->where('user_id', $user->getKey())->where('unread', true)->count() : 0;
     }
 }

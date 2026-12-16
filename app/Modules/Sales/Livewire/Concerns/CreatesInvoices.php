@@ -27,6 +27,9 @@ trait CreatesInvoices
 
     public bool $showInvoice = false;
 
+    /** Gmail phase 3: open the email sheet with the new invoice attached. */
+    public bool $invoiceThenEmail = false;
+
     public string $invoiceName = '';
 
     public string $invoiceEmail = '';
@@ -97,6 +100,13 @@ trait CreatesInvoices
         $this->toastSuccess('Invoice '.$invoice->number.' made', 'It is downloading, and it is kept in the client\'s files.');
 
         $file = $invoice->file;
+
+        // "Then email it": the email sheet opens with the invoice attached (Gmail phase 3).
+        if ($this->invoiceThenEmail && $file !== null) {
+            $this->invoiceThenEmail = false;
+            $this->emailFile((int) $file->getKey());
+            $this->emailSubject = 'Invoice '.$invoice->number;
+        }
 
         return $file !== null ? Storage::disk($file->disk)->download($file->path, $file->original_name, ['Content-Type' => 'application/pdf']) : null;
     }

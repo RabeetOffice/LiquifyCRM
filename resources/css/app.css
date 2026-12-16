@@ -14972,4 +14972,60 @@ button.lq-perday-row:hover {
     font-weight: 500;
 }
 
+
+/* Gmail phase 2 (16 Dec 2026): emails that came in, reply, the folded quote, the laid-out email, kept files. */
+.lq-mail-thread-head .lq-mail-reply svg { color: inherit; }
+.lq-mail-thread-unread { box-shadow: inset 3px 0 0 var(--lq-orange); }
+.lq-mail-thread-unread .lq-mail-subject::after { content: "New"; margin-left: 0.5rem; padding: 0.0625rem 0.4375rem; border-radius: 999px; background: var(--lq-orange); color: var(--lq-on-orange); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 0.125em; }
+.lq-mail-in { background: color-mix(in srgb, var(--lq-info, #0369a1) 5%, transparent); }
+.lq-mail-dir-in { color: var(--lq-info, #0369a1); }
+.lq-mail-quote-toggle { margin-top: 0.375rem; padding: 0.125rem 0; font-size: 0.75rem; font-weight: 600; color: var(--lq-muted); }
+.lq-mail-quote-toggle:hover { color: var(--lq-ink); }
+.lq-mail-frame { display: block; width: 100%; height: 26rem; margin-top: 0.5rem; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--lq-card-border); }
+.lq-mail-files a { color: var(--lq-ink); font-weight: 500; }
+.lq-mail-files a:hover { text-decoration: underline; }
+
+.lq-mail-kept { display: flex; flex-direction: column; gap: 0.375rem; max-height: 12rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.lq-mail-kept-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4375rem 0.625rem; border-radius: 10px; background: var(--lq-raised); box-shadow: inset 0 0 0 1px var(--lq-card-border); font-size: 0.8125rem; cursor: pointer; }
+.lq-mail-kept-row:has(input:checked) { box-shadow: inset 0 0 0 1px var(--lq-orange); background: color-mix(in srgb, var(--lq-orange) 7%, var(--lq-raised)); }
+.lq-mail-kept-row svg { flex: none; width: 1rem; height: 1rem; color: var(--lq-muted); }
+.lq-mail-kept-row .lq-muted { flex: none; font-size: 0.75rem; }
+
+/* Emails (the screen): one row per conversation, the unread ones lit. */
+.lq-mailbox { margin: 0; padding: 0; list-style: none; }
+.lq-mailbox-row { position: relative; display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 1.5rem 0.875rem 1.75rem; border-top: 1px solid var(--lq-hairline); color: inherit; transition: background-color 160ms var(--lq-ease); }
+.lq-mailbox-row:hover { background: color-mix(in srgb, var(--lq-ink) 3%, transparent); }
+.lq-mailbox-dot { position: absolute; left: 0.75rem; top: 50%; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border-radius: 999px; background: transparent; }
+.lq-mailbox-unread .lq-mailbox-dot { background: var(--lq-orange); box-shadow: 0 0 0 3px var(--lq-orange-tint); }
+.lq-mailbox-top { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.lq-mailbox-who { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lq-mailbox-unread .lq-mailbox-who, .lq-mailbox-unread .lq-mailbox-subject { font-weight: 700; color: var(--lq-ink); }
+.lq-mailbox-dir { flex: none; font-size: 0.6875rem; color: var(--lq-muted); }
+.lq-mailbox-dir-in { color: var(--lq-info, #0369a1); font-weight: 600; }
+.lq-mailbox-subject { display: block; overflow: hidden; font-size: 0.8125rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.lq-mailbox-snippet { display: block; overflow: hidden; font-size: 0.75rem; color: var(--lq-muted); text-overflow: ellipsis; white-space: nowrap; }
+.lq-mailbox-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 0.125rem; font-size: 0.75rem; color: var(--lq-muted); }
+
+/* Email templates. */
+.lq-tpl-list { margin: 0; padding: 0; list-style: none; }
+.lq-tpl { display: flex; align-items: flex-start; gap: 0.875rem; padding: 1rem 1.5rem; border-top: 1px solid var(--lq-hairline); }
+.lq-tpl:first-child { border-top: 0; }
+.lq-tpl-icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
+.lq-tpl-icon svg { width: 1.125rem; height: 1.125rem; }
+.lq-tpl-name { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.lq-tpl-subject { margin: 0.125rem 0 0; font-size: 0.8125rem; font-weight: 500; }
+.lq-tpl-body { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--lq-muted); }
+.lq-tpl-meta { margin: 0.375rem 0 0; font-size: 0.6875rem; color: var(--lq-muted); }
+.lq-tpl-help ul { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; margin: 0.375rem 0 0; padding: 0; list-style: none; font-size: 0.75rem; color: var(--lq-muted); }
+
+/* People: each person's Gmail next to their status. */
+.lq-person-status { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.lq-gmail-tag { display: inline-flex; align-items: center; gap: 0.3125rem; max-width: 13rem; padding: 0.125rem 0.5rem 0.125rem 0.375rem; border-radius: 999px; background: color-mix(in srgb, var(--lq-success) 12%, transparent); color: var(--lq-success); font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.lq-gmail-tag svg { flex: none; width: 0.8125rem; height: 0.8125rem; color: #ea4335; }
+.lq-gmail-tag-text { overflow: hidden; text-overflow: ellipsis; }
+.lq-gmail-tag-off { background: color-mix(in srgb, var(--lq-ink) 6%, transparent); color: var(--lq-muted); font-weight: 500; }
+.lq-gmail-tag-off svg { color: var(--lq-muted); }
+.lq-gmail-tag-warn { background: var(--lq-warning-tint); color: var(--lq-warning); }
+
+.lq-text-warn { color: var(--lq-warning); }
 } /* @layer components */

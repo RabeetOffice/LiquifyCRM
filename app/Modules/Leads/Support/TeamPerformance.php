@@ -8,6 +8,7 @@ use App\Modules\Activity\Models\Activity;
 use App\Modules\Auth\Models\User;
 use App\Modules\Core\Support\ViewerTime;
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Meta\Models\Message;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -86,14 +87,14 @@ final class TeamPerformance
     }
 
     /**
-     * What each person did in the month: notes, follow-ups done and left overdue, chat replies, stage moves and takes.
+     * What each person did in the month: notes, follow-ups done and left overdue, chat replies, emails sent, stage moves and takes.
      *
      * @param  list<int>  $people
-     * @return array<int, array{notes: int, done: int, overdue: int, replies: int, moves: int, taken: int}>
+     * @return array<int, array{notes: int, done: int, overdue: int, replies: int, emails: int, moves: int, taken: int}>
      */
     public static function activity(int $brandId, array $people, string $month): array
     {
-        $rows = array_fill_keys($people, ['notes' => 0, 'done' => 0, 'overdue' => 0, 'replies' => 0, 'moves' => 0, 'taken' => 0]);
+        $rows = array_fill_keys($people, ['notes' => 0, 'done' => 0, 'overdue' => 0, 'replies' => 0, 'emails' => 0, 'moves' => 0, 'taken' => 0]);
 
         if ($people === []) {
             return $rows;
@@ -126,6 +127,14 @@ final class TeamPerformance
             ->where(fn (QueryBuilder $kind): QueryBuilder => $kind->whereNull('messages.kind')->orWhereNotIn('messages.kind', ['note', 'event']))
             ->where('messages.created_at', '>=', $start)->where('messages.created_at', '<', $end)
             ->groupBy('messages.sent_by')->selectRaw('messages.sent_by as person, COUNT(*) as n')->get());
+
+        // Emails sent to leads and clients, from LiquifyCRM or from Gmail itself (Gmail, 16 Dec 2026).
+        if (Gmail::ready()) {
+            $put('emails', DB::table('email_messages')->where('brand_id', $brandId)->where('direction', 'out')
+                ->whereIn('sent_by', $people)
+                ->where('sent_at', '>=', $start)->where('sent_at', '<', $end)
+                ->groupBy('sent_by')->selectRaw('sent_by as person, COUNT(*) as n')->get());
+        }
 
         $table = (new Activity)->getTable();
         $put('moves', DB::table($table)->where('brand_id', $brandId)->where('event', 'leads.status_changed')

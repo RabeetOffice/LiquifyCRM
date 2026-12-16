@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Actions;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Core\Notifications\AppNotification;
 use App\Modules\Core\Support\Audit;
 use App\Modules\Mail\Models\MailAccount;
 use App\Modules\Mail\Support\GoogleOAuth;
@@ -15,7 +16,8 @@ use App\Modules\Mail\Support\GoogleOAuth;
  */
 final class DisconnectMailbox
 {
-    public function handle(User $user): void
+    /** $by: an Admin disconnecting somebody else's Gmail from People (16 Dec 2026); they are told on the bell. */
+    public function handle(User $user, ?User $by = null): void
     {
         $account = MailAccount::query()->where('user_id', $user->getKey())->first();
 
@@ -26,6 +28,11 @@ final class DisconnectMailbox
         GoogleOAuth::revoke($account);
         $account->delete();
 
-        Audit::log('mail.disconnected', $user, ['address' => $account->address], 'Gmail disconnected', causer: $user, logName: 'members');
+        $by ??= $user;
+        Audit::log('mail.disconnected', $user, ['address' => $account->address], $by->is($user) ? 'Gmail disconnected' : 'Gmail disconnected by '.$by->name, causer: $by, logName: 'members');
+
+        if (! $by->is($user)) {
+            $user->notify(new AppNotification('Your Gmail was disconnected', $by->name.' disconnected '.$account->address.' from LiquifyCRM. Emails already sent stay on their leads; connect again on Profile › Email.', 'warning', route('profile').'#email', icon: 'heroicon-o-envelope'));
+        }
     }
 }

@@ -147,7 +147,7 @@
         @endif
 
         @if ($gmail)
-            @include('mail::partials.profile-card', ['account' => $gmail['account'], 'notice' => $gmail['notice']])
+            @include('gmail::partials.profile-card', ['account' => $gmail['account'], 'notice' => $gmail['notice']])
         @endif
 
         <div class="flex flex-col gap-6">

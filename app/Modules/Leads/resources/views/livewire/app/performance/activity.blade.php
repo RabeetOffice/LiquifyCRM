@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6" data-live-refresh>
-    @include('leads::partials.performance-head', ['title' => 'Activity', 'subtitle' => 'What each person did in the month on the leads and chats of this brand.', 'current' => 'brand.performance.activity', 'month' => $shown])
+    @include('leads::partials.performance-head', ['title' => 'Activity', 'subtitle' => 'What each person did in the month on the leads, chats and emails of this brand.', 'current' => 'brand.performance.activity', 'month' => $shown])
 
     @php
         $columns = [
@@ -7,6 +7,7 @@
             'done' => 'Follow-ups done',
             'overdue' => 'Follow-ups overdue',
             'replies' => 'Chat replies',
+            'emails' => 'Emails sent',
             'moves' => 'Stage moves',
             'taken' => 'Leads taken',
         ];
@@ -17,6 +18,7 @@
         <x-ui.mini label="Follow-ups done" :value="number_format($sum('done'))" icon="heroicon-o-check-circle" tone="ok" />
         <x-ui.mini label="Follow-ups overdue" :value="number_format($sum('overdue'))" icon="heroicon-o-exclamation-triangle" :tone="$sum('overdue') > 0 ? 'warn' : null" />
         <x-ui.mini label="Chat replies" :value="number_format($sum('replies'))" icon="heroicon-o-chat-bubble-left-right" />
+        <x-ui.mini label="Emails sent" :value="number_format($sum('emails'))" icon="heroicon-o-envelope" />
     </div>
 
     <x-ui.card flush>

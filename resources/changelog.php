@@ -20,6 +20,24 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.71.0',
+        'date' => '2026-12-16',
+        'title' => 'Gmail: their emails come in, replies, templates and attachments',
+        'changes' => [
+            ['new', 'Emails from your leads and clients now come into LiquifyCRM by themselves, within a minute, from every connected Gmail. Only emails to or from a lead\'s or client\'s address are kept; nothing else of your mailbox is copied. The first time, the last 30 days are read.'],
+            ['new', 'A new email from a lead or client rings your bell, marks the conversation unread, brings an archived lead back, and writes "Email received" on its timeline.'],
+            ['new', 'Emails in the main menu: every email conversation you may read, your unread ones first, with a count. Search by name or subject.'],
+            ['new', 'Reply on a conversation answers in the same Gmail thread. Files that came with an email open through LiquifyCRM, the email can be shown as it was laid out, and earlier quoted emails are folded away.'],
+            ['new', 'Settings › Email templates: ready-made emails with {name}, {first_name}, {service} and the rest, picked in every email sheet.'],
+            ['new', 'Attach a file kept on the client (an invoice, a proposal) straight from the email sheet, email a file from the client\'s Files, and "Then email it to them" when you make an invoice.'],
+            ['improved', 'Write with AI answers their last email when you reply, and the AI summaries of leads and clients now read the emails too, with names, emails and phone numbers hidden.'],
+            ['improved', 'Reach out says when your email got no answer for 3 days, and counts an email from them as a message waiting for a reply.'],
+            ['new', 'Team › Performance › Activity counts the emails each person sent.'],
+            ['new', 'People shows each person\'s Gmail (connected, not connected, or needs connecting again), a "Gmail connected" tab, and lets an Admin disconnect somebody\'s Gmail; they are told on the bell.'],
+            ['new', 'The privacy pages say that emails from you to the team are kept too, and that their files stay in Gmail.'],
+        ],
+    ],
+    [
         'version' => '1.70.0',
         'date' => '2026-12-16',
         'title' => 'Reach out: who should hear from us now',

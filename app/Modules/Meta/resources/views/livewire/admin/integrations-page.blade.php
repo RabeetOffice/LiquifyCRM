@@ -328,7 +328,7 @@
 
     {{-- ================================================================ Gmail --}}
     @if ($tab === 'gmail')
-        @include('mail::partials.integration', $gmail)
+        @include('gmail::partials.integration', $gmail)
     @endif
 
     {{-- ================================================================ Received --}}
