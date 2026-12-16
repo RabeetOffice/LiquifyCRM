@@ -15028,4 +15028,273 @@ button.lq-perday-row:hover {
 .lq-gmail-tag-warn { background: var(--lq-warning-tint); color: var(--lq-warning); }
 
 .lq-text-warn { color: var(--lq-warning); }
+
+/* Emails, laid out like Gmail (16 Dec 2026): the list left, the open conversation right as a chat. */
+.lq-inbox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    min-height: 0;
+}
+
+@media (min-width: 1100px) {
+    .lq-inbox {
+        grid-template-columns: minmax(24rem, 40%) minmax(0, 1fr);
+        height: calc(100vh - 12.5rem);
+        min-height: 32rem;
+    }
+}
+
+.lq-inbox-list,
+.lq-inbox-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--lq-radius-card);
+    background: var(--lq-card);
+    box-shadow: var(--lq-shadow-card), 0 0 0 1px var(--lq-hairline);
+}
+
+@media (max-width: 1099px) {
+    .lq-inbox-reading .lq-inbox-list { display: none; }
+    .lq-inbox:not(:has(.lq-convo)) .lq-inbox-pane { display: none; }
+}
+
+@media (min-width: 1100px) {
+    .lq-convo-back { display: none; }
+}
+
+.lq-inbox-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem 0.625rem;
+    border-bottom: 1px solid var(--lq-hairline);
+}
+
+.lq-inbox-search { width: 100%; }
+
+.lq-inbox-views {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.lq-inbox-view {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--lq-muted);
+    transition: background-color 160ms var(--lq-ease), color 160ms var(--lq-ease);
+}
+
+.lq-inbox-view:hover { background: color-mix(in srgb, var(--lq-ink) 6%, transparent); color: var(--lq-ink); }
+.lq-inbox-view-on { background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
+.lq-inbox-count { padding: 0 0.375rem; border-radius: 999px; background: var(--lq-orange); color: var(--lq-on-orange); font-size: 0.625rem; }
+
+.lq-inbox-rows {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.lq-inbox-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    grid-template-areas: "dir who when" "dir line line";
+    align-items: center;
+    gap: 0.1875rem 0.75rem;
+    width: 100%;
+    padding: 0.6875rem 1rem;
+    border-bottom: 1px solid var(--lq-hairline);
+    color: var(--lq-muted);
+    text-align: left;
+    transition: background-color 140ms var(--lq-ease);
+}
+
+.lq-inbox-row:hover { background: color-mix(in srgb, var(--lq-ink) 4%, transparent); }
+
+/* New: bold, bright and lit at the edge, like an unread Gmail row. */
+.lq-inbox-row-new { background: color-mix(in srgb, var(--lq-orange) 6%, transparent); color: var(--lq-ink); }
+.lq-inbox-row-new::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--lq-orange); }
+.lq-inbox-row-new .lq-inbox-who,
+.lq-inbox-row-new .lq-inbox-subject,
+.lq-inbox-row-new .lq-inbox-when time { font-weight: 700; color: var(--lq-ink); }
+
+.lq-inbox-row-open { background: color-mix(in srgb, var(--lq-info) 12%, transparent); }
+.lq-inbox-row-open::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--lq-info); }
+
+.lq-inbox-dir {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lq-ink) 6%, transparent);
+    color: var(--lq-muted);
+}
+
+.lq-inbox-dir svg { width: 0.875rem; height: 0.875rem; }
+.lq-inbox-dir-in { background: color-mix(in srgb, var(--lq-info) 16%, transparent); color: var(--lq-info); }
+
+.lq-inbox-who {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--lq-ink-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lq-inbox-n { margin-left: 0.25rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
+
+.lq-inbox-line {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lq-inbox-subject { color: var(--lq-ink-soft); font-weight: 500; }
+.lq-inbox-snippet { color: var(--lq-muted); }
+
+.lq-inbox-when {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.lq-inbox-tag { padding: 0.0625rem 0.375rem; border-radius: 6px; background: color-mix(in srgb, var(--lq-ink) 7%, transparent); font-size: 0.625rem; font-weight: 600; }
+.lq-inbox-pages { padding: 0.5rem 1rem; border-top: 1px solid var(--lq-hairline); }
+
+/* The reading pane. */
+.lq-inbox-pick {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.lq-inbox-pick-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 0.5rem; border-radius: 18px; background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
+.lq-inbox-pick-icon svg { width: 1.75rem; height: 1.75rem; }
+.lq-inbox-pick-title { margin: 0; font-size: 1rem; font-weight: 600; }
+
+.lq-convo-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--lq-hairline);
+}
+
+.lq-convo-head .lq-btn svg { width: 1rem; height: 1rem; }
+.lq-convo-subject { margin: 0; overflow: hidden; font-size: 1rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.lq-convo-meta { margin: 0.125rem 0 0; overflow: hidden; font-size: 0.75rem; color: var(--lq-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+.lq-convo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 1.25rem;
+    overflow-y: auto;
+    list-style: none;
+    background:
+        radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--lq-orange) 4%, transparent), transparent 60%),
+        color-mix(in srgb, var(--lq-ink) 2%, transparent);
+}
+
+.lq-convo-day { display: flex; justify-content: center; }
+.lq-convo-day span { padding: 0.1875rem 0.75rem; border-radius: 999px; background: color-mix(in srgb, var(--lq-ink) 7%, transparent); font-size: 0.6875rem; font-weight: 600; color: var(--lq-muted); }
+
+.lq-bubble-row { display: flex; align-items: flex-end; gap: 0.5rem; max-width: 100%; }
+.lq-bubble-row-mine { justify-content: flex-end; }
+
+.lq-bubble {
+    max-width: min(46rem, 82%);
+    padding: 0.625rem 0.875rem 0.75rem;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.lq-bubble-theirs {
+    border-bottom-left-radius: 5px;
+    background: var(--lq-raised);
+    box-shadow: inset 0 0 0 1px var(--lq-card-border);
+}
+
+.lq-bubble-mine {
+    border-bottom-right-radius: 5px;
+    background: color-mix(in srgb, var(--lq-orange) 16%, var(--lq-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lq-orange) 30%, transparent);
+}
+
+.lq-bubble-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; font-size: 0.75rem; }
+.lq-bubble-head strong { font-weight: 650; }
+.lq-bubble-head time { color: var(--lq-muted); }
+.lq-bubble-mine .lq-bubble-head strong { color: var(--lq-orange-deep); }
+.lq-bubble-theirs .lq-bubble-head strong { color: var(--lq-info); }
+.lq-bubble-subject { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--lq-muted); }
+.lq-bubble-body { margin: 0; font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lq-bubble .lq-mail-files { margin-top: 0.5rem; }
+.lq-bubble-tools { display: flex; gap: 0.75rem; margin-top: 0.375rem; }
+.lq-bubble-tools button { font-size: 0.6875rem; font-weight: 600; color: var(--lq-muted); }
+.lq-bubble-tools button:hover { color: var(--lq-ink); }
+
+.lq-convo-reply {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1.25rem 1rem;
+    border-top: 1px solid var(--lq-hairline);
+    background: var(--lq-card);
+}
+
+.lq-convo-reply-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.lq-convo-reply-box { min-height: 7rem; resize: vertical; }
+.lq-convo-reply-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.lq-convo-attach { cursor: pointer; }
+.lq-convo-attach svg { width: 1rem; height: 1rem; }
+
+.lq-convo-reply-start {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--lq-card-border);
+    font-size: 0.875rem;
+    color: var(--lq-muted);
+    text-align: left;
+    transition: box-shadow 160ms var(--lq-ease), color 160ms var(--lq-ease);
+}
+
+.lq-convo-reply-start:hover { box-shadow: inset 0 0 0 1px var(--lq-orange); color: var(--lq-ink); }
+.lq-convo-reply-start svg { width: 1rem; height: 1rem; }
+.lq-convo-note { margin: 0; padding: 0.875rem 1.25rem; border-top: 1px solid var(--lq-hairline); font-size: 0.8125rem; color: var(--lq-muted); }
+
+.lq-inbox-dir { grid-area: dir; align-self: start; margin-top: 0.125rem; }
+.lq-inbox-who { grid-area: who; font-size: 0.875rem; }
+.lq-inbox-line { grid-area: line; }
+.lq-inbox-when { grid-area: when; }
+.lq-inbox-said { margin-left: 0.5rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
+.lq-inbox-said-in { color: var(--lq-info); font-weight: 600; }
 } /* @layer components */

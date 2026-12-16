@@ -20,6 +20,16 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.72.0',
+        'date' => '2026-12-16',
+        'title' => 'Emails laid out like Gmail',
+        'changes' => [
+            ['improved', 'Emails is now laid out like Gmail: the list on the left, the open conversation on the right. New emails are bold and lit, opened ones grey, and each row says who wrote last (an arrow, "They wrote" or "You wrote").'],
+            ['new', 'The open conversation reads like a chat: their emails on the left, yours on the right in orange, by day, with their files and the earlier quoted emails folded away.'],
+            ['new', 'Reply right under the conversation, with templates, Write with AI and files. Views for "They wrote last" and "You wrote last" show what waits for you and what waits for them.'],
+        ],
+    ],
+    [
         'version' => '1.71.0',
         'date' => '2026-12-16',
         'title' => 'Gmail: their emails come in, replies, templates and attachments',

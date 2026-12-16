@@ -416,3 +416,32 @@ it("keeps a lead's emails out of a colleague's AI summary", function (): void {
     Livewire::actingAs($this->agent)->test(LeadPanel::class, ['leadId' => $this->lead->getKey()])->call('summarise');
     expect(end($said))->toContain('secret words');
 });
+
+it('opens a conversation on Emails like Gmail: read once opened, answered right under it', function (): void {
+    app(ContactVisibility::class)->markRevealed($this->lead);
+    $this->account->forceFill(['history_id' => '400'])->save();
+    gmailHas(gmailMessage('m9', 't9', 'Sarah Lee <sarah@example.com>', 'sami@ukpublishinghouse.co.uk', 'Cover question', 'Can the cover be blue?'));
+    app('test.gmail')->history = ['m9'];
+    app(SyncMailbox::class)->handle($this->account->fresh());
+    $thread = EmailThread::query()->sole();
+
+    Livewire::actingAs($this->agent)->test(EmailsInbox::class, ['brand' => $this->brand])
+        ->assertSee('They wrote')
+        ->assertSee('Pick a conversation')
+        ->call('openThread', $thread->getKey())
+        ->assertSee('Can the cover be blue?')
+        ->assertSee('Reply to Sarah Lee')
+        ->call('startReply')
+        ->assertSet('emailReplyTo', $thread->getKey())
+        ->set('emailBody', 'Yes, blue it is.')
+        ->call('sendEmail')
+        ->assertHasNoErrors()
+        ->assertSet('emailReplyTo', null)
+        ->assertSee('Yes, blue it is.');
+
+    expect($thread->fresh()->unread)->toBeFalse()
+        ->and(app('test.gmail')->sent[0])->toContain('"threadId":"t9"');
+
+    // Somebody who may not read it cannot open it.
+    Livewire::actingAs($this->colleague)->test(EmailsInbox::class, ['brand' => $this->brand])->call('openThread', $thread->getKey())->assertNotFound();
+});
