@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Support;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Support\KnownSchema;
 use App\Modules\Mail\Models\MailAccount;
 
@@ -28,6 +29,13 @@ final class Gmail
     public const MAX_FILE_KB = 10240;
 
     public const MAX_TOTAL_KB = 20480;
+
+    /** Free mail services: never a company's domain, even when a brand writes from one. */
+    private const PUBLIC_MAIL = [
+        'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'hotmail.co.uk', 'live.com', 'msn.com',
+        'yahoo.com', 'yahoo.co.uk', 'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com',
+        'gmx.com', 'yandex.com', 'zoho.com', 'mail.com',
+    ];
 
     private static bool $ready = false;
 
@@ -63,25 +71,66 @@ final class Gmail
     }
 
     /**
-     * The Workspace's domains (GOOGLE_WORKSPACE_DOMAINS, comma separated).
+     * The domains a mailbox may be on: every brand's website and company email
+     * (so a new brand needs nothing here), plus GOOGLE_WORKSPACE_DOMAINS for any
+     * other. Google itself refuses an account outside the Workspace, because the
+     * app is Internal.
      *
      * @return list<string>
      */
     public static function domains(): array
     {
-        return array_values(array_filter(array_map(
-            fn (string $domain): string => mb_strtolower(trim($domain, " \t\n\r\0\x0B@")),
+        $found = array_map(
+            fn (string $domain): string => self::clean($domain),
             explode(',', (string) config('services.google.workspace_domains')),
-        )));
+        );
+
+        foreach (Brand::query()->get(['id', 'website', 'settings']) as $brand) {
+            $found[] = self::clean((string) parse_url((string) $brand->website, PHP_URL_HOST));
+            $found[] = self::domainOf($brand->company()['email']);
+        }
+
+        $domains = array_values(array_unique(array_filter($found, fn (string $domain): bool => self::isCompanyDomain($domain))));
+        sort($domains);
+
+        return $domains;
     }
 
-    /** Only an address of the company's Workspace may be connected; with no list, any Workspace (Google's `hd`). */
-    public static function allows(string $address, ?string $hostedDomain): bool
+    /**
+     * A Google Workspace address on one of `domains()` or on the domain of the
+     * person's own LiquifyCRM email. A personal Gmail never passes: it has no
+     * hosted domain.
+     */
+    public static function allows(string $address, ?string $hostedDomain, ?User $user = null): bool
     {
-        $domain = mb_strtolower((string) substr(strrchr($address, '@') ?: '', 1));
-        $domains = self::domains();
+        if (blank($hostedDomain)) {
+            return false;
+        }
 
-        return $domains === [] ? filled($hostedDomain) : in_array($domain, $domains, true);
+        $domain = self::domainOf($address);
+
+        return self::isCompanyDomain($domain)
+            && (($user !== null && $domain === self::domainOf((string) $user->email)) || in_array($domain, self::domains(), true));
+    }
+
+    private static function domainOf(string $address): string
+    {
+        return self::clean((string) substr(strrchr($address, '@') ?: '', 1));
+    }
+
+    private static function clean(string $domain): string
+    {
+        $domain = mb_strtolower(trim($domain, " \t\n\r\0\x0B@."));
+
+        return str_starts_with($domain, 'www.') ? substr($domain, 4) : $domain;
+    }
+
+    private static function isCompanyDomain(string $domain): bool
+    {
+        return str_contains($domain, '.')
+            && ! in_array($domain, self::PUBLIC_MAIL, true)
+            && ! str_ends_with($domain, '.test')
+            && ! str_ends_with($domain, '.localhost');
     }
 
     public static function accountOf(User $user): ?MailAccount

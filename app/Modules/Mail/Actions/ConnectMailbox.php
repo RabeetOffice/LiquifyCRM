@@ -23,8 +23,8 @@ final class ConnectMailbox
     {
         $address = $google['email'];
 
-        if (! $google['email_verified'] || ! Gmail::allows($address, $google['hd'])) {
-            throw new GmailUnavailable($address.' is not one of the company\'s Google Workspace addresses. Sign in with your work Gmail.');
+        if (! $google['email_verified'] || ! Gmail::allows($address, $google['hd'], $user)) {
+            throw new GmailUnavailable($address.' is not on a domain of your brands. Sign in with your work Gmail, or ask an Admin to add its domain.');
         }
 
         if (! in_array(Gmail::SCOPE_SEND, explode(' ', $google['scope']), true)) {

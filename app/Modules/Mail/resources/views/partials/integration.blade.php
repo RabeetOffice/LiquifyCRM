@@ -1,7 +1,7 @@
 {{-- Integrations › Gmail: the Google Cloud project's set-up, then who connected. Expects $configured, $ready, $redirect, $domains, $accounts. --}}
 @php
-    // The step the guide waits on: 1 the project, 2 the keys and domains in .env, 3 the update, then people connect.
-    $current = ! $configured ? 1 : ($domains === [] ? 2 : (! $ready ? 3 : 4));
+    // The step the guide waits on: 1 the project and keys, 2 domains (from the brands), 3 the update, then people connect.
+    $current = ! $configured ? 1 : (! $ready ? 3 : 4);
 @endphp
 <x-ui.card>
     <div class="lq-integration">
@@ -46,15 +46,12 @@
             </div>
         </li>
 
-        <li @class(['lq-guide-step', 'lq-guide-done' => $configured && $domains !== [], 'lq-guide-current' => $current === 2, 'lq-guide-later' => $current < 2])>
-            <span class="lq-guide-mark">@if ($configured && $domains !== [])<x-heroicon-m-check />@else 2 @endif</span>
+        <li @class(['lq-guide-step', 'lq-guide-done' => $configured, 'lq-guide-current' => $current === 2, 'lq-guide-later' => $current < 2])>
+            <span class="lq-guide-mark">@if ($configured)<x-heroicon-m-check />@else 2 @endif</span>
             <div>
-                <h3 class="lq-guide-title">Name the Workspace's domains</h3>
-                @if ($domains !== [])
-                    <p class="lq-guide-text">People can connect an address of {{ implode(', ', $domains) }}. Any other address is refused.</p>
-                @else
-                    <p class="lq-guide-text">Put every domain of your Google Workspace in <code class="lq-code">GOOGLE_WORKSPACE_DOMAINS</code>, separated by commas (for example <code class="lq-code">ukpublishinghouse.co.uk,irelandpublishinghouse.ie</code>). Without it any Google Workspace address could be connected.</p>
-                @endif
+                <h3 class="lq-guide-title">Domains: from your brands</h3>
+                <p class="lq-guide-text">Nothing to do for a new brand: a person may connect an address on any brand's website domain or company email domain, or on the domain of their own LiquifyCRM email.@if ($domains !== []) Today that is {{ implode(', ', $domains) }}.@endif</p>
+                <p class="lq-help">Another domain goes in <code class="lq-code">GOOGLE_WORKSPACE_DOMAINS</code> in <code class="lq-code">.env</code>, separated by commas. Every domain must also be part of your Google Workspace (Workspace admin › Account › Domains): the app is Internal, so Google refuses an address outside it.</p>
             </div>
         </li>
 

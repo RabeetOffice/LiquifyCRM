@@ -187,7 +187,7 @@ final class Profile extends Component
             'computerZone' => ViewerTime::computerZone(),
             'targets' => $this->targets(),
             // Profile › Email (docs/GMAIL_PLAN.md): there once the update and Google's keys are in.
-            'gmail' => Gmail::enabled() ? ['account' => Gmail::accountOf($user), 'notice' => session('gmail_notice'), 'domains' => Gmail::domains()] : null,
+            'gmail' => Gmail::enabled() ? ['account' => Gmail::accountOf($user), 'notice' => session('gmail_notice')] : null,
         ]);
     }
 

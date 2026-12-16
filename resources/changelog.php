@@ -30,6 +30,7 @@ return [
             ['new', 'Integrations › Gmail (Admins) walks through the Google Cloud set-up and lists who has connected their Gmail.'],
             ['improved', 'A lead whose contact is masked for you is emailed only after you reveal it, and front sales sees only its own emails on a client, as with sales.'],
             ['new', 'The privacy pages say what is kept of these emails and that Google carries them.'],
+            ['new', 'Which addresses may connect comes from your brands: any brand\'s website or company email domain, or the domain of the person\'s own LiquifyCRM email. A new brand needs nothing set up.'],
             ['new', 'A banner at the top of every brand dashboard asks each person to connect their Gmail (Later hides it for three days) and brings them back to the dashboard afterwards. It asks again if Google ever stops the connection.'],
             ['improved', 'The set-up card on a brand dashboard (Admins) is smaller: the big picture is gone, a ring shows how far along it is, the steps are tiles and the next one to do is marked.'],
         ],

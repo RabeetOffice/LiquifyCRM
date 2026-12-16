@@ -14,6 +14,7 @@ use App\Modules\Mail\Models\EmailMessage;
 use App\Modules\Mail\Models\EmailThread;
 use App\Modules\Mail\Models\MailAccount;
 use App\Modules\Mail\Support\EmailHistory;
+use App\Modules\Mail\Support\Gmail;
 use App\Modules\Mail\Support\GoogleOAuth;
 use App\Modules\Sales\Actions\HandOverClient;
 use App\Modules\Sales\Actions\RecordSale;
@@ -159,7 +160,7 @@ it('refuses a sign-in nobody here started, an address outside the Workspace, one
     };
 
     $connect('farah@gmail.com');
-    expect(session('gmail_notice')['message'])->toContain('not one of the company');
+    expect(session('gmail_notice')['message'])->toContain('not on a domain of your brands');
 
     connectedGmail($this->agent, 'shared@irelandpublishinghouse.ie');
     $connect('shared@irelandpublishinghouse.ie');
@@ -398,3 +399,23 @@ it('never sends anybody back to another website after Google', function (string 
 
     expect(session('gmail_oauth')['back'])->toBeNull();
 })->with(['https://evil.example/b/x', '//evil.example/b', '/\\evil.example', 'javascript:alert(1)', '/b/x?next=https://evil.example']);
+
+it("takes the domains from the brands, so a new brand's people connect with nothing in .env", function (): void {
+    config(['services.google.workspace_domains' => '']);
+    $this->brand->update(['website' => 'https://www.ukpublishinghouse.co.uk/about']);
+    $dublin = brand(['name' => 'Dublin Publishing Press', 'slug' => 'dpp', 'website' => 'https://dublinpublishingpress.ie', 'settings' => ['company' => ['email' => 'hello@dpp-books.com']]]);
+    brand(['name' => 'Free mail brand', 'slug' => 'fmb', 'website' => null, 'settings' => ['company' => ['email' => 'brand@gmail.com']]]);
+
+    expect(Gmail::domains())->toBe(['dpp-books.com', 'dublinpublishingpress.ie', 'ukpublishinghouse.co.uk'])
+        ->and(Gmail::allows('sara@dublinpublishingpress.ie', 'dublinpublishingpress.ie'))->toBeTrue()
+        ->and(Gmail::allows('sara@dpp-books.com', 'dpp-books.com'))->toBeTrue()
+        ->and(Gmail::allows('sara@gmail.com', null))->toBeFalse()
+        ->and(Gmail::allows('sara@elsewhere.com', 'elsewhere.com'))->toBeFalse()
+        // A person's own work domain, even when no brand names it.
+        ->and(Gmail::allows('farah@luminodigital.co', 'luminodigital.co', $this->manager->forceFill(['email' => 'farah@luminodigital.co'])))->toBeTrue()
+        // No hosted domain: not a Workspace account, whatever the address says.
+        ->and(Gmail::allows('sara@dublinpublishingpress.ie', null))->toBeFalse();
+
+    $dublin->delete();
+    expect(Gmail::domains())->not->toContain('dublinpublishingpress.ie');
+});

@@ -305,7 +305,7 @@ in the document's weekly phases; never skip a phase or silently change the desig
   (`GOOGLE_CLIENT_ID` / `_SECRET`, `GOOGLE_WORKSPACE_DOMAINS` in `services.google`), project made by a non-admin of the same
   Workspace. Plain `Http`, no Google package. `Gmail::enabled()` = keys and `Gmail::ready()` (tables behind KnownSchema).
   Each person connects on Profile › Email (`GoogleConnectController`: state + PKCE in the session for 10 minutes,
-  `ConnectMailbox` refuses another domain, a mailbox somebody else has, or no `gmail.send`); `mail_accounts` keeps the
+  `ConnectMailbox` refuses an address not on `Gmail::domains()` (every brand's website and company email domain plus `GOOGLE_WORKSPACE_DOMAINS`; user request 16 Dec 2026: brands are added often) or on the person's own email domain, any account with no `hd`, a mailbox somebody else has, or no `gmail.send`); `mail_accounts` keeps the
   refresh and access keys encrypted and hidden; `GoogleOAuth::accessToken` refreshes, and `invalid_grant` sets status
   `reconnect`. `SendEmail` (Symfony Mime, the upload endpoint `uploadType=media`, 35 MB; our own Message-ID kept for replies)
   sends inside the request and keeps `email_threads` (per mailbox + Gmail thread, `lead_id` / `client_id`) and

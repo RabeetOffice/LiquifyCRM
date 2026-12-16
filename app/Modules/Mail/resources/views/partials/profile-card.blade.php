@@ -1,4 +1,4 @@
-{{-- Profile › Email: this person's own Gmail. Expects $account (?MailAccount), $notice (?array) and $domains. --}}
+{{-- Profile › Email: this person's own Gmail. Expects $account (?MailAccount) and $notice (?array). --}}
 <x-ui.card id="email" title="Email" description="Connect your work Gmail and the emails you send leads and clients from LiquifyCRM go out from it. Their replies come back to your Gmail as always.">
     @if (is_array($notice))
         <div @class(['lq-alert mb-4', 'lq-alert-'.($notice['type'] ?? 'info') => in_array($notice['type'] ?? '', ['success', 'warning', 'danger'], true)]) role="status">
@@ -21,7 +21,7 @@
                 </p>
             @else
                 <p class="lq-cell-title">Gmail</p>
-                <p class="lq-help">Not connected. You sign in on Google's own page; LiquifyCRM never sees your password.{{ $domains !== [] ? ' Work addresses only: '.implode(', ', $domains).'.' : '' }}</p>
+                <p class="lq-help">Not connected. You sign in on Google's own page; LiquifyCRM never sees your password. Use your work Gmail, on your brand's domain.</p>
             @endif
         </div>
         @if ($account && $account->isActive())
