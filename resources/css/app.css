@@ -15030,7 +15030,7 @@ button.lq-perday-row:hover {
 .lq-text-warn { color: var(--lq-warning); }
 
 /* Emails, laid out like Gmail (16 Dec 2026): the list left, the open conversation right as a chat. */
-.lq-inbox {
+.lq-mbx {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
@@ -15038,15 +15038,15 @@ button.lq-perday-row:hover {
 }
 
 @media (min-width: 1100px) {
-    .lq-inbox {
+    .lq-mbx {
         grid-template-columns: minmax(24rem, 40%) minmax(0, 1fr);
         height: calc(100vh - 12.5rem);
         min-height: 32rem;
     }
 }
 
-.lq-inbox-list,
-.lq-inbox-pane {
+.lq-mbx-list,
+.lq-mbx-pane {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -15057,15 +15057,15 @@ button.lq-perday-row:hover {
 }
 
 @media (max-width: 1099px) {
-    .lq-inbox-reading .lq-inbox-list { display: none; }
-    .lq-inbox:not(:has(.lq-convo)) .lq-inbox-pane { display: none; }
+    .lq-mbx-reading .lq-mbx-list { display: none; }
+    .lq-mbx:not(:has(.lq-convo)) .lq-mbx-pane { display: none; }
 }
 
 @media (min-width: 1100px) {
     .lq-convo-back { display: none; }
 }
 
-.lq-inbox-tools {
+.lq-mbx-tools {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
@@ -15073,16 +15073,16 @@ button.lq-perday-row:hover {
     border-bottom: 1px solid var(--lq-hairline);
 }
 
-.lq-inbox-search { width: 100%; }
+.lq-mbx-search { width: 100%; }
 
-.lq-inbox-views {
+.lq-mbx-views {
     display: flex;
     gap: 0.25rem;
     overflow-x: auto;
     scrollbar-width: none;
 }
 
-.lq-inbox-view {
+.lq-mbx-view {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -15095,11 +15095,11 @@ button.lq-perday-row:hover {
     transition: background-color 160ms var(--lq-ease), color 160ms var(--lq-ease);
 }
 
-.lq-inbox-view:hover { background: color-mix(in srgb, var(--lq-ink) 6%, transparent); color: var(--lq-ink); }
-.lq-inbox-view-on { background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
-.lq-inbox-count { padding: 0 0.375rem; border-radius: 999px; background: var(--lq-orange); color: var(--lq-on-orange); font-size: 0.625rem; }
+.lq-mbx-view:hover { background: color-mix(in srgb, var(--lq-ink) 6%, transparent); color: var(--lq-ink); }
+.lq-mbx-view-on { background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
+.lq-mbx-count { padding: 0 0.375rem; border-radius: 999px; background: var(--lq-orange); color: var(--lq-on-orange); font-size: 0.625rem; }
 
-.lq-inbox-rows {
+.lq-mbx-rows {
     flex: 1;
     margin: 0;
     padding: 0;
@@ -15107,7 +15107,7 @@ button.lq-perday-row:hover {
     list-style: none;
 }
 
-.lq-inbox-row {
+.lq-mbx-row {
     position: relative;
     display: grid;
     grid-template-columns: 1.75rem minmax(0, 1fr) auto;
@@ -15122,19 +15122,19 @@ button.lq-perday-row:hover {
     transition: background-color 140ms var(--lq-ease);
 }
 
-.lq-inbox-row:hover { background: color-mix(in srgb, var(--lq-ink) 4%, transparent); }
+.lq-mbx-row:hover { background: color-mix(in srgb, var(--lq-ink) 4%, transparent); }
 
 /* New: bold, bright and lit at the edge, like an unread Gmail row. */
-.lq-inbox-row-new { background: color-mix(in srgb, var(--lq-orange) 6%, transparent); color: var(--lq-ink); }
-.lq-inbox-row-new::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--lq-orange); }
-.lq-inbox-row-new .lq-inbox-who,
-.lq-inbox-row-new .lq-inbox-subject,
-.lq-inbox-row-new .lq-inbox-when time { font-weight: 700; color: var(--lq-ink); }
+.lq-mbx-row-new { background: color-mix(in srgb, var(--lq-orange) 6%, transparent); color: var(--lq-ink); }
+.lq-mbx-row-new::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--lq-orange); }
+.lq-mbx-row-new .lq-mbx-who,
+.lq-mbx-row-new .lq-mbx-subject,
+.lq-mbx-row-new .lq-mbx-when time { font-weight: 700; color: var(--lq-ink); }
 
-.lq-inbox-row-open { background: color-mix(in srgb, var(--lq-info) 12%, transparent); }
-.lq-inbox-row-open::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--lq-info); }
+.lq-mbx-row-open { background: color-mix(in srgb, var(--lq-info) 12%, transparent); }
+.lq-mbx-row-open::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--lq-info); }
 
-.lq-inbox-dir {
+.lq-mbx-dir {
     display: grid;
     place-items: center;
     width: 1.5rem;
@@ -15144,10 +15144,10 @@ button.lq-perday-row:hover {
     color: var(--lq-muted);
 }
 
-.lq-inbox-dir svg { width: 0.875rem; height: 0.875rem; }
-.lq-inbox-dir-in { background: color-mix(in srgb, var(--lq-info) 16%, transparent); color: var(--lq-info); }
+.lq-mbx-dir svg { width: 0.875rem; height: 0.875rem; }
+.lq-mbx-dir-in { background: color-mix(in srgb, var(--lq-info) 16%, transparent); color: var(--lq-info); }
 
-.lq-inbox-who {
+.lq-mbx-who {
     overflow: hidden;
     font-size: 0.8125rem;
     font-weight: 500;
@@ -15156,19 +15156,19 @@ button.lq-perday-row:hover {
     white-space: nowrap;
 }
 
-.lq-inbox-n { margin-left: 0.25rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
+.lq-mbx-n { margin-left: 0.25rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
 
-.lq-inbox-line {
+.lq-mbx-line {
     overflow: hidden;
     font-size: 0.8125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.lq-inbox-subject { color: var(--lq-ink-soft); font-weight: 500; }
-.lq-inbox-snippet { color: var(--lq-muted); }
+.lq-mbx-subject { color: var(--lq-ink-soft); font-weight: 500; }
+.lq-mbx-snippet { color: var(--lq-muted); }
 
-.lq-inbox-when {
+.lq-mbx-when {
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -15176,11 +15176,11 @@ button.lq-perday-row:hover {
     white-space: nowrap;
 }
 
-.lq-inbox-tag { padding: 0.0625rem 0.375rem; border-radius: 6px; background: color-mix(in srgb, var(--lq-ink) 7%, transparent); font-size: 0.625rem; font-weight: 600; }
-.lq-inbox-pages { padding: 0.5rem 1rem; border-top: 1px solid var(--lq-hairline); }
+.lq-mbx-tag { padding: 0.0625rem 0.375rem; border-radius: 6px; background: color-mix(in srgb, var(--lq-ink) 7%, transparent); font-size: 0.625rem; font-weight: 600; }
+.lq-mbx-pages { padding: 0.5rem 1rem; border-top: 1px solid var(--lq-hairline); }
 
 /* The reading pane. */
-.lq-inbox-pick {
+.lq-mbx-pick {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -15191,9 +15191,9 @@ button.lq-perday-row:hover {
     text-align: center;
 }
 
-.lq-inbox-pick-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 0.5rem; border-radius: 18px; background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
-.lq-inbox-pick-icon svg { width: 1.75rem; height: 1.75rem; }
-.lq-inbox-pick-title { margin: 0; font-size: 1rem; font-weight: 600; }
+.lq-mbx-pick-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 0.5rem; border-radius: 18px; background: var(--lq-orange-tint); color: var(--lq-orange-deep); }
+.lq-mbx-pick-icon svg { width: 1.75rem; height: 1.75rem; }
+.lq-mbx-pick-title { margin: 0; font-size: 1rem; font-weight: 600; }
 
 .lq-convo-head {
     display: flex;
@@ -15291,12 +15291,12 @@ button.lq-perday-row:hover {
 .lq-convo-reply-start svg { width: 1rem; height: 1rem; }
 .lq-convo-note { margin: 0; padding: 0.875rem 1.25rem; border-top: 1px solid var(--lq-hairline); font-size: 0.8125rem; color: var(--lq-muted); }
 
-.lq-inbox-dir { grid-area: dir; align-self: start; margin-top: 0.125rem; }
-.lq-inbox-who { grid-area: who; font-size: 0.875rem; }
-.lq-inbox-line { grid-area: line; }
-.lq-inbox-when { grid-area: when; }
-.lq-inbox-said { margin-left: 0.5rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
-.lq-inbox-said-in { color: var(--lq-info); font-weight: 600; }
+.lq-mbx-dir { grid-area: dir; align-self: start; margin-top: 0.125rem; }
+.lq-mbx-who { grid-area: who; font-size: 0.875rem; }
+.lq-mbx-line { grid-area: line; }
+.lq-mbx-when { grid-area: when; }
+.lq-mbx-said { margin-left: 0.5rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
+.lq-mbx-said-in { color: var(--lq-info); font-weight: 600; }
 
 /* Compose: who to write to. */
 .lq-pick-search { width: 100%; }

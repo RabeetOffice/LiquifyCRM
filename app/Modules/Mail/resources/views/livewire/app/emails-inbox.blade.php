@@ -19,7 +19,7 @@
         };
     };
 @endphp
-<div @class(['lq-wide flex flex-col gap-4', 'lq-inbox-reading' => $open !== null]) data-live-refresh="chat">
+<div @class(['lq-wide flex flex-col gap-4', 'lq-mbx-reading' => $open !== null]) data-live-refresh="chat">
     <x-ui.page-header title="Emails" subtitle="Your emails with leads and clients, like Gmail: bold ones are new, the arrow says who wrote last.">
         @if ($account !== null && ! $reconnect)
             <x-slot:actions>
@@ -48,18 +48,18 @@
         </div>
     @endif
 
-    <div class="lq-inbox">
+    <div class="lq-mbx">
         {{-- The list, like Gmail's --}}
-        <section class="lq-inbox-list" aria-label="Conversations">
-            <div class="lq-inbox-tools">
-                <label class="lq-search lq-inbox-search">
+        <section class="lq-mbx-list" aria-label="Conversations">
+            <div class="lq-mbx-tools">
+                <label class="lq-search lq-mbx-search">
                     <x-heroicon-o-magnifying-glass />
                     <input type="search" placeholder="Search a name or subject" wire:model.live.debounce.400ms="search" aria-label="Search emails">
                 </label>
-                <div class="lq-inbox-views" role="tablist" aria-label="Which emails">
+                <div class="lq-mbx-views" role="tablist" aria-label="Which emails">
                     @foreach (['all' => 'All', 'unread' => 'Unread', 'in' => 'They wrote last', 'out' => 'You wrote last', 'mine' => 'My mailbox'] as $key => $label)
-                        <button type="button" role="tab" @class(['lq-inbox-view', 'lq-inbox-view-on' => $shownView === $key]) wire:click="$set('view', '{{ $key }}')">
-                            {{ $label }}@if ($key === 'unread' && $unread > 0) <span class="lq-inbox-count">{{ $unread }}</span>@endif
+                        <button type="button" role="tab" @class(['lq-mbx-view', 'lq-mbx-view-on' => $shownView === $key]) wire:click="$set('view', '{{ $key }}')">
+                            {{ $label }}@if ($key === 'unread' && $unread > 0) <span class="lq-mbx-count">{{ $unread }}</span>@endif
                         </button>
                     @endforeach
                 </div>
@@ -68,7 +68,7 @@
             @if ($threads->isEmpty())
                 <x-ui.empty icon="heroicon-o-envelope" :title="$shownView === 'unread' ? 'Nothing unread' : 'No emails here'" description="Emails you send from a lead or client, and their answers, show here." />
             @else
-                <ul class="lq-inbox-rows">
+                <ul class="lq-mbx-rows">
                     @foreach ($threads as $row)
                         @php
                             $last = $row->messages->first();
@@ -78,40 +78,40 @@
                         @endphp
                         <li wire:key="inbox-row-{{ $row->getKey() }}">
                             <button type="button" wire:click="openThread({{ $row->getKey() }})"
-                                @class(['lq-inbox-row', 'lq-inbox-row-new' => $fresh, 'lq-inbox-row-open' => $open?->getKey() === $row->getKey()])>
-                                <span @class(['lq-inbox-dir', 'lq-inbox-dir-in' => $theirs]) title="{{ $theirs ? 'They wrote last' : 'You wrote last' }}">
+                                @class(['lq-mbx-row', 'lq-mbx-row-new' => $fresh, 'lq-mbx-row-open' => $open?->getKey() === $row->getKey()])>
+                                <span @class(['lq-mbx-dir', 'lq-mbx-dir-in' => $theirs]) title="{{ $theirs ? 'They wrote last' : 'You wrote last' }}">
                                     @if ($theirs)<x-heroicon-m-arrow-down-left />@else<x-heroicon-m-arrow-up-right />@endif
                                 </span>
-                                <span class="lq-inbox-who">
+                                <span class="lq-mbx-who">
                                     {{ $theirs ? $who : 'To: '.$who }}
-                                    @if ($row->messages_count > 1)<span class="lq-inbox-n">{{ $row->messages_count }}</span>@endif
-                                    <span @class(['lq-inbox-said', 'lq-inbox-said-in' => $theirs])>{{ $theirs ? 'They wrote' : 'You wrote' }}</span>
+                                    @if ($row->messages_count > 1)<span class="lq-mbx-n">{{ $row->messages_count }}</span>@endif
+                                    <span @class(['lq-mbx-said', 'lq-mbx-said-in' => $theirs])>{{ $theirs ? 'They wrote' : 'You wrote' }}</span>
                                 </span>
-                                <span class="lq-inbox-line">
-                                    <span class="lq-inbox-subject">{{ $row->subject ?: '(no subject)' }}</span>
+                                <span class="lq-mbx-line">
+                                    <span class="lq-mbx-subject">{{ $row->subject ?: '(no subject)' }}</span>
                                     @if ($last?->getAttribute('snippet'))
-                                        <span class="lq-inbox-snippet"> – {{ $last->getAttribute('snippet') }}</span>
+                                        <span class="lq-mbx-snippet"> – {{ $last->getAttribute('snippet') }}</span>
                                     @endif
                                 </span>
-                                <span class="lq-inbox-when">
-                                    @if ($row->client && ! $row->lead)<span class="lq-inbox-tag">Client</span>@endif
-                                    @if ((int) $row->user_id !== $me)<span class="lq-inbox-tag" title="In {{ $row->user?->name ?? $row->mailbox }}'s mailbox">{{ \Illuminate\Support\Str::of($row->user?->name ?? $row->mailbox)->before(' ') }}</span>@endif
+                                <span class="lq-mbx-when">
+                                    @if ($row->client && ! $row->lead)<span class="lq-mbx-tag">Client</span>@endif
+                                    @if ((int) $row->user_id !== $me)<span class="lq-mbx-tag" title="In {{ $row->user?->name ?? $row->mailbox }}'s mailbox">{{ \Illuminate\Support\Str::of($row->user?->name ?? $row->mailbox)->before(' ') }}</span>@endif
                                     <time datetime="{{ $row->last_message_at?->toIso8601String() }}">{{ $when($row->last_message_at) }}</time>
                                 </span>
                             </button>
                         </li>
                     @endforeach
                 </ul>
-                <div class="lq-inbox-pages">{{ $threads->links() }}</div>
+                <div class="lq-mbx-pages">{{ $threads->links() }}</div>
             @endif
         </section>
 
         {{-- The open conversation, as a chat --}}
-        <section class="lq-inbox-pane" aria-label="The open conversation">
+        <section class="lq-mbx-pane" aria-label="The open conversation">
             @if ($open === null)
-                <div class="lq-inbox-pick">
-                    <span class="lq-inbox-pick-icon"><x-heroicon-o-envelope-open /></span>
-                    <p class="lq-inbox-pick-title">Pick a conversation</p>
+                <div class="lq-mbx-pick">
+                    <span class="lq-mbx-pick-icon"><x-heroicon-o-envelope-open /></span>
+                    <p class="lq-mbx-pick-title">Pick a conversation</p>
                     <p class="lq-help">Their emails show on the left, yours on the right, like a chat.</p>
                 </div>
             @else
