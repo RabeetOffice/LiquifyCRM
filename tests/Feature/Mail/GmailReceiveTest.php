@@ -445,3 +445,34 @@ it('opens a conversation on Emails like Gmail: read once opened, answered right 
     // Somebody who may not read it cannot open it.
     Livewire::actingAs($this->colleague)->test(EmailsInbox::class, ['brand' => $this->brand])->call('openThread', $thread->getKey())->assertNotFound();
 });
+
+it('writes a new email from Emails to any lead or client picked from the CRM', function (): void {
+    app(ContactVisibility::class)->markRevealed($this->lead);
+    $masked = Lead::factory()->create(['brand_id' => $this->brand->getKey(), 'department_id' => $this->front->getKey(), 'assigned_to' => $this->agent->getKey(), 'name' => 'Masked Mona', 'email' => 'mona@example.com']);
+    $theirs = Lead::factory()->create(['brand_id' => $this->brand->getKey(), 'department_id' => $this->front->getKey(), 'assigned_to' => $this->colleague->getKey(), 'name' => 'Colleague Carl', 'email' => 'carl@example.com']);
+
+    $page = Livewire::actingAs($this->agent)->test(EmailsInbox::class, ['brand' => $this->brand])
+        ->call('openCompose')
+        ->assertSee('Sarah Lee')
+        ->assertSee('reveal their contact on the lead first')
+        ->assertDontSee('Colleague Carl')
+        ->set('pickSearch', 'sarah')
+        ->assertSee('Sarah Lee')
+        ->assertDontSee('Masked Mona');
+
+    // Neither a masked contact nor a colleague's lead can be picked, whatever the browser sends.
+    Livewire::actingAs($this->agent)->test(EmailsInbox::class, ['brand' => $this->brand])->call('pickRecipient', 'lead', $masked->getKey())->assertForbidden();
+    Livewire::actingAs($this->agent)->test(EmailsInbox::class, ['brand' => $this->brand])->call('pickRecipient', 'lead', $theirs->getKey())->assertNotFound();
+
+    $page->call('pickRecipient', 'lead', $this->lead->getKey())
+        ->assertSet('showEmail', true)
+        ->assertSee('sarah@example.com')
+        ->set('emailSubject', 'Hello again')
+        ->set('emailBody', 'How is the book going?')
+        ->call('sendEmail')
+        ->assertHasNoErrors()
+        ->assertSet('composeFor', '');
+
+    $thread = EmailThread::query()->sole();
+    expect($thread->lead_id)->toBe($this->lead->getKey())->and($thread->subject)->toBe('Hello again');
+});

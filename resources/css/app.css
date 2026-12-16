@@ -15297,4 +15297,15 @@ button.lq-perday-row:hover {
 .lq-inbox-when { grid-area: when; }
 .lq-inbox-said { margin-left: 0.5rem; font-size: 0.6875rem; font-weight: 500; color: var(--lq-muted); }
 .lq-inbox-said-in { color: var(--lq-info); font-weight: 600; }
+
+/* Compose: who to write to. */
+.lq-pick-search { width: 100%; }
+.lq-pick-list { display: flex; flex-direction: column; gap: 0.25rem; max-height: 22rem; margin: 0.75rem 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.lq-pick-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.5625rem 0.75rem; border-radius: 12px; text-align: left; transition: background-color 140ms var(--lq-ease); }
+button.lq-pick-row:hover { background: color-mix(in srgb, var(--lq-orange) 9%, transparent); }
+.lq-pick-row-off { opacity: 0.55; cursor: not-allowed; }
+.lq-pick-name { display: block; overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lq-pick-sub { display: block; font-size: 0.75rem; color: var(--lq-muted); }
+.lq-pick-go { flex: none; width: 1rem; height: 1rem; color: var(--lq-muted); }
+button.lq-pick-row:hover .lq-pick-go { color: var(--lq-orange); }
 } /* @layer components */

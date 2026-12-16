@@ -14,11 +14,13 @@ use App\Modules\Mail\Models\MailAccount;
 use App\Modules\Mail\Support\EmailHistory;
 use App\Modules\Mail\Support\Gmail;
 use App\Modules\Sales\Models\Client;
+use App\Modules\Sales\Support\ClientCare;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -54,6 +56,15 @@ final class EmailsInbox extends Component
     #[Url(as: 'open', except: null)]
     public ?int $thread = null;
 
+    /** Compose (16 Dec 2026): choosing who to write to, then the email sheet. */
+    public bool $showPicker = false;
+
+    public string $pickSearch = '';
+
+    /** Who a new email is to: "lead:12" or "client:3". */
+    #[Locked]
+    public string $composeFor = '';
+
     public function mount(Brand $brand): void
     {
         abort_unless(Gmail::ready(), 404);
@@ -85,6 +96,29 @@ final class EmailsInbox extends Component
         $this->reset('emailCc', 'emailSubject', 'emailBody', 'emailFiles', 'emailStored', 'emailReplyTo');
     }
 
+    public function openCompose(): void
+    {
+        $this->pickSearch = '';
+        $this->showPicker = true;
+    }
+
+    /** A lead or client picked in Compose: the email sheet opens with their address, for whoever may email them. */
+    public function pickRecipient(string $type, int $id): void
+    {
+        $record = match ($type) {
+            'lead' => Lead::query()->workedBy($this->user())->findOrFail($id),
+            'client' => Client::query()->visibleTo($this->user())->findOrFail($id),
+            default => abort(404),
+        };
+
+        abort_unless($this->canEmail($record), 403);
+
+        $this->composeFor = $type.':'.$record->getKey();
+        $this->showPicker = false;
+        $this->reset('emailCc', 'emailSubject', 'emailBody', 'emailFiles', 'emailStored');
+        $this->openEmail();
+    }
+
     public function closeThread(): void
     {
         $this->thread = null;
@@ -93,6 +127,7 @@ final class EmailsInbox extends Component
     /** Reply under the open conversation: the subject and the conversation are filled in, the words are the person's. */
     public function startReply(): void
     {
+        $this->composeFor = '';
         $open = $this->openOne() ?? abort(404);
         $this->replyEmail((int) $open->getKey());
     }
@@ -105,6 +140,17 @@ final class EmailsInbox extends Component
 
     protected function emailAbout(): Lead|Client
     {
+        // A new email from Compose.
+        if ($this->composeFor !== '' && $this->emailReplyTo === null) {
+            [$type, $id] = array_pad(explode(':', $this->composeFor, 2), 2, '0');
+
+            return match ($type) {
+                'lead' => Lead::query()->workedBy($this->user())->findOrFail((int) $id),
+                'client' => Client::query()->visibleTo($this->user())->findOrFail((int) $id),
+                default => abort(404),
+            };
+        }
+
         $open = $this->openOne() ?? abort(404);
 
         return $open->lead ?? $open->client ?? abort(404);
@@ -112,7 +158,38 @@ final class EmailsInbox extends Component
 
     protected function emailSent(): void
     {
-        // The new email shows in the open conversation; the list moves it to the top.
+        // A reply shows in the open conversation; a new email is at the top of the list.
+        $this->composeFor = '';
+    }
+
+    /**
+     * Who Compose offers: the leads this person works and the clients they see, with an address, found by name
+     * (an address only when typed whole, as every search over leads), the latest first.
+     *
+     * @return list<array{type: string, id: int, name: string, sub: string, can: bool}>
+     */
+    private function recipients(): array
+    {
+        $user = $this->user();
+        $words = trim($this->pickSearch);
+        $like = '%'.addcslashes($words, '%_\\').'%';
+
+        $leads = Lead::query()->workedBy($user)->unarchived()->whereNotNull('email')->where('email', '!=', '')
+            ->when($words !== '', fn ($query) => $query->where(fn (Builder $q): Builder => $q->where('name', 'like', $like)->orWhere('email', $words)))
+            ->with('status')
+            ->latest('last_activity_at')
+            ->limit(8)
+            ->get()
+            ->map(fn (Lead $lead): array => ['type' => 'lead', 'id' => (int) $lead->getKey(), 'name' => $lead->name, 'sub' => 'Lead · '.$lead->status->name, 'can' => $this->canEmail($lead)]);
+
+        $clients = ClientCare::ready() ? Client::query()->visibleTo($user)->whereNull('closed_at')->whereNotNull('email')->where('email', '!=', '')
+            ->when($words !== '', fn ($query) => $query->where(fn (Builder $q): Builder => $q->where('name', 'like', $like)->orWhere('email', $words)))
+            ->latest('last_sale_at')
+            ->limit(6)
+            ->get()
+            ->map(fn (Client $client): array => ['type' => 'client', 'id' => (int) $client->getKey(), 'name' => $client->name, 'sub' => 'Client', 'can' => $this->canEmail($client)]) : collect();
+
+        return [...$clients->all(), ...$leads->all()];
     }
 
     public function render(): View
@@ -165,6 +242,8 @@ final class EmailsInbox extends Component
             'recordUrl' => $about === null ? null : ($about instanceof Lead
                 ? route('brand.leads.show', ['brand' => $this->brand->slug, 'lead' => $about, 'tab' => 'emails'])
                 : route('brand.clients.show', ['brand' => $this->brand->slug, 'client' => $about, 'tab' => 'emails'])),
+            'recipients' => $this->showPicker ? $this->recipients() : [],
+            'composing' => $this->composeFor !== '' && $this->showEmail ? $this->composeSheet() : null,
             'email' => $canReply ? [
                 'from' => $account?->address,
                 'reconnect' => $account !== null && $account->status === MailAccount::RECONNECT,
@@ -174,6 +253,22 @@ final class EmailsInbox extends Component
                 'extras' => $this->emailExtras($about),
             ] : null,
         ]);
+    }
+
+    /** @return array<string, mixed> the email sheet of a new email from Compose */
+    private function composeSheet(): array
+    {
+        $about = $this->emailAbout();
+        $account = Gmail::accountOf($this->user());
+
+        return [
+            'from' => $account?->address,
+            'reconnect' => $account !== null && $account->status === MailAccount::RECONNECT,
+            'to' => (string) $about->email,
+            'name' => $about->name,
+            'draftKey' => 'email:'.$this->user()->getKey().':'.$this->composeFor,
+            'extras' => $this->emailExtras($about),
+        ];
     }
 
     /** The open conversation, if this person may read it. */

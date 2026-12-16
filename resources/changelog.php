@@ -20,6 +20,15 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.73.0',
+        'date' => '2026-12-16',
+        'title' => 'Emails: Compose a new email',
+        'changes' => [
+            ['new', 'Compose on Emails: search a lead or client by name (or type their whole email address), pick them, and their address comes from LiquifyCRM. Templates, Write with AI and files work as everywhere else, and the email goes out from your Gmail.'],
+            ['improved', 'Compose offers the leads you work and the clients you look after. A lead whose contact is hidden for you is shown greyed: reveal it on the lead first.'],
+        ],
+    ],
+    [
         'version' => '1.72.0',
         'date' => '2026-12-16',
         'title' => 'Emails laid out like Gmail',

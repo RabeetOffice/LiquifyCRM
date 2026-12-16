@@ -20,7 +20,13 @@
     };
 @endphp
 <div @class(['lq-wide flex flex-col gap-4', 'lq-inbox-reading' => $open !== null]) data-live-refresh="chat">
-    <x-ui.page-header title="Emails" subtitle="Your emails with leads and clients, like Gmail: bold ones are new, the arrow says who wrote last." />
+    <x-ui.page-header title="Emails" subtitle="Your emails with leads and clients, like Gmail: bold ones are new, the arrow says who wrote last.">
+        @if ($account !== null && ! $reconnect)
+            <x-slot:actions>
+                <x-ui.button variant="primary" icon="heroicon-o-pencil-square" wire:click="openCompose">Compose</x-ui.button>
+            </x-slot:actions>
+        @endif
+    </x-ui.page-header>
 
     @if ($account === null)
         <div class="lq-mail-connect">
@@ -254,4 +260,44 @@
             @endif
         </section>
     </div>
+
+    {{-- Compose: who to write to, from the CRM --}}
+    <x-ui.modal model="showPicker" title="New email" description="Pick a lead or client: their address comes from LiquifyCRM." size="md">
+        <label class="lq-search lq-pick-search">
+            <x-heroicon-o-magnifying-glass />
+            <input type="search" placeholder="Search by name, or type their whole email address" wire:model.live.debounce.300ms="pickSearch" aria-label="Search leads and clients" x-init="$nextTick(() => $el.focus())">
+        </label>
+        @if ($recipients === [])
+            <p class="lq-help mt-3">Nobody found with an email address. Search another name.</p>
+        @else
+            <ul class="lq-pick-list">
+                @foreach ($recipients as $person)
+                    <li wire:key="pick-{{ $person['type'] }}-{{ $person['id'] }}">
+                        @if ($person['can'])
+                            <button type="button" class="lq-pick-row" wire:click="pickRecipient('{{ $person['type'] }}', {{ $person['id'] }})">
+                                <x-ui.avatar :name="$person['name']" size="sm" tone />
+                                <span class="min-w-0 flex-1">
+                                    <span class="lq-pick-name">{{ $person['name'] }}</span>
+                                    <span class="lq-pick-sub">{{ $person['sub'] }}</span>
+                                </span>
+                                <x-heroicon-o-pencil-square class="lq-pick-go" />
+                            </button>
+                        @else
+                            <span class="lq-pick-row lq-pick-row-off" title="Open their contact on the lead first (Reveal), then you can email them">
+                                <x-ui.avatar :name="$person['name']" size="sm" tone />
+                                <span class="min-w-0 flex-1">
+                                    <span class="lq-pick-name">{{ $person['name'] }}</span>
+                                    <span class="lq-pick-sub">{{ $person['sub'] }} · reveal their contact on the lead first</span>
+                                </span>
+                            </span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </x-ui.modal>
+
+    @if ($composing !== null)
+        @include('gmail::partials.compose-sheet', ['email' => $composing])
+    @endif
 </div>
