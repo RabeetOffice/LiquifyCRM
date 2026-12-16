@@ -20,6 +20,17 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.69.0',
+        'date' => '2026-12-16',
+        'title' => 'Clients: the whole story at a glance',
+        'changes' => [
+            ['new', 'A Summary at the top of every client page: when and how they got in touch, the first contact, the first sale, the hand-over, more sales and how long they have been a client, each with its day.'],
+            ['new', 'The same Summary shows the deals, what is paid and what is still to pay, the payments made, and what the team did: emails sent, chat messages, voice calls, follow-ups, notes and stage moves.'],
+            ['new', 'Summarise with AI writes the client in one sentence and a few points, from what you can see on the client. The AI never sees money, contact details, names or the client\'s saved text.'],
+            ['new', 'A Timeline tab on the client lists everything that happened on the client and its enquiries, newest first, by day.'],
+        ],
+    ],
+    [
         'version' => '1.68.0',
         'date' => '2026-12-15',
         'title' => 'Gmail: email leads and clients from your own Gmail',

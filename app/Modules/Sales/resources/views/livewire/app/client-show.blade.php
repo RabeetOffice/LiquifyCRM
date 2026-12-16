@@ -96,12 +96,15 @@
         </div>
     @endif
 
+    @include('sales::partials.client-summary')
+
     <div class="lq-split">
         <div class="lq-split-main">
             <x-ui.card flush>
                 <div class="lq-viewbar">
                     <div class="lq-views" role="tablist" aria-label="Parts of this client">
                         <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'story']) wire:click="$set('tab', 'story')" role="tab"><x-heroicon-o-map /> Story</button>
+                        <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'timeline']) wire:click="$set('tab', 'timeline')" role="tab"><x-heroicon-o-clock /> Timeline @if ($journey['timeline']->isNotEmpty())<span class="lq-view-count">{{ $journey['timeline']->count() }}</span>@endif</button>
                         @if ($ready)
                             <button type="button" @class(['lq-view', 'lq-view-active' => $tab === 'files']) wire:click="$set('tab', 'files')" role="tab"><x-heroicon-o-folder-open /> Files @if ($files->isNotEmpty())<span class="lq-view-count">{{ $files->count() }}</span>@endif</button>
                         @endif
@@ -115,7 +118,11 @@
                     </div>
                 </div>
 
-                @if ($tab === 'files' && $ready)
+                @if ($tab === 'timeline')
+                    <div class="px-6 py-5">
+                        @include('sales::partials.client-timeline', ['timeline' => $journey['timeline']])
+                    </div>
+                @elseif ($tab === 'files' && $ready)
                     {{-- The client's storage --}}
                     @if ($files->isEmpty())
                         <x-ui.empty title="No files yet" description="Keep the contract, the invoices and anything else this client sends here. A file may be up to {{ $maxMb }} MB." icon="heroicon-o-folder-open">

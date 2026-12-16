@@ -316,6 +316,13 @@ in the document's weekly phases; never skip a phase or silently change the desig
   moves threads, `DeleteLeadForever` deletes them (a client's stay). Integrations › Gmail is the Admins' set-up guide.
   Phase 2 (receiving: Pub/Sub webhook, `history_id`, `watch_expires_at` are already columns) is not built. Tests:
   `tests/Feature/Mail/GmailTest.php`.
+- Client summary (user request, 16 Dec 2026, 1.69.0): `ClientJourney::of()` builds the client page's Summary (steps with days, money of the
+  sales the viewer sees, counts) and its Timeline tab from what the page already shows: `Lead::visibleTo()` enquiries, their `sales.*`
+  lines only for whoever may `update` the enquiry or the care team, the client's own lines only for the care team, never
+  `contact_viewed` / `secret_viewed`. `ClientSummary` (AI, `ClientShow::summarise`) sends the steps, counts, the enquiries'
+  `LeadSummary::material` and timeline lines without `sales.*` / `clients.note*`: never money, contacts, names or saved text;
+  answers cached 12 h per client, viewer and material. Partials `sales::partials.client-summary` / `client-timeline`.
+  Tests: `tests/Feature/Sales/ClientSummaryTest.php`.
 - Pipeline stages (user request, 12 Nov 2026: "Connected" between Contacted and Qualified for Melbourne only): stages are
   `lead_statuses` rows per brand and every screen reads `LeadStatus::query()->ordered()`, so a new stage is everywhere at once.
   `PipelineStages` (`/b/{brand}/leads/stages`, Settings menu and the Pipeline's Stages button) for Admins and the brand's

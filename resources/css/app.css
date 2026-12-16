@@ -14349,4 +14349,483 @@ button.lq-perday-row:hover {
 .lq-mail-connect-title { margin: 0 0 0.125rem; font-weight: 600; color: var(--lq-ink); }
 @media (max-width: 480px) { .lq-mail-connect { flex-wrap: wrap; } }
 
+
+/* The client at a glance (ClientJourney): the AI summary, the journey, the money and the team's work. */
+.lq-csum {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border-radius: var(--lq-radius-card);
+    background: var(--lq-card);
+    box-shadow: var(--lq-shadow-card), 0 0 0 1px var(--lq-hairline);
+}
+
+.lq-csum-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+}
+
+.lq-csum-ai-btn svg {
+    width: 1rem;
+    height: 1rem;
+    color: #8b5cf6;
+}
+
+.lq-csum-spin {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: lq-csum-spin 700ms linear infinite;
+}
+
+@keyframes lq-csum-spin {
+    to { transform: rotate(360deg); }
+}
+
+.lq-csum-ai {
+    position: relative;
+    display: flex;
+    gap: 0.875rem;
+    padding: 1rem 2.75rem 1rem 1rem;
+    border-radius: var(--lq-radius-inner);
+    background:
+        radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, #8b5cf6 14%, transparent), transparent 60%),
+        radial-gradient(100% 140% at 100% 100%, color-mix(in srgb, var(--lq-orange) 12%, transparent), transparent 60%),
+        var(--lq-raised);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8b5cf6 30%, transparent);
+    animation: lq-mailcta-in 320ms var(--lq-ease) both;
+}
+
+.lq-csum-ai-error {
+    background: var(--lq-raised);
+    box-shadow: inset 0 0 0 1px var(--lq-hairline);
+}
+
+.lq-csum-ai-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #8b5cf6, var(--lq-orange));
+    color: #fff;
+}
+
+.lq-csum-ai-mark svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.lq-csum-ai-intro {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.55;
+}
+
+.lq-csum-ai-points {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin: 0.625rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.lq-csum-ai-points li {
+    position: relative;
+    padding-left: 1rem;
+}
+
+.lq-csum-ai-points li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--lq-orange);
+}
+
+.lq-csum-ai small {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--lq-muted);
+}
+
+.lq-csum-ai .lq-ai-card-x {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+}
+
+/* The journey: one step per stage, joined by a line that fills as the client moves on. */
+.lq-journey {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 1rem 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lq-journey-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0 0.75rem 0 0;
+}
+
+.lq-journey-step::before {
+    content: "";
+    position: absolute;
+    top: 0.6875rem;
+    left: 1.5rem;
+    right: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--lq-hairline);
+}
+
+.lq-journey-step:last-child::before {
+    display: none;
+}
+
+.lq-journey-done::before {
+    background: var(--lq-orange);
+}
+
+.lq-journey-dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin-bottom: 0.5rem;
+    border-radius: 9999px;
+    background: var(--lq-surface);
+    box-shadow: inset 0 0 0 2px var(--lq-hairline);
+    color: var(--lq-on-orange);
+}
+
+.lq-journey-dot svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.lq-journey-done .lq-journey-dot {
+    background: var(--lq-orange);
+    box-shadow: 0 0 0 4px var(--lq-orange-tint);
+}
+
+.lq-journey-now:not(.lq-journey-done) .lq-journey-dot {
+    box-shadow: inset 0 0 0 2px var(--lq-orange), 0 0 0 4px var(--lq-orange-tint);
+}
+
+.lq-journey-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.lq-journey-date {
+    font-size: 0.8125rem;
+}
+
+.lq-journey-detail {
+    font-size: 0.75rem;
+    color: var(--lq-muted);
+    overflow-wrap: anywhere;
+}
+
+.lq-journey-step:not(.lq-journey-done):not(.lq-journey-now) .lq-journey-label,
+.lq-journey-step:not(.lq-journey-done):not(.lq-journey-now) .lq-journey-date {
+    color: var(--lq-muted);
+}
+
+.lq-csum-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 1100px) {
+    .lq-csum-grid {
+        grid-template-columns: minmax(18rem, 2fr) 3fr;
+    }
+}
+
+.lq-csum-money {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: var(--lq-radius-inner);
+    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lq-hairline);
+}
+
+.lq-csum-money-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.lq-csum-k {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--lq-muted);
+}
+
+.lq-csum-v {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lq-csum-v-paid {
+    color: var(--lq-success);
+}
+
+.lq-csum-v-due {
+    color: var(--lq-warning);
+}
+
+.lq-csum-money-note {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--lq-muted);
+}
+
+.lq-csum-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lq-csum-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border-radius: var(--lq-radius-inner);
+    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lq-hairline);
+}
+
+.lq-csum-tile-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 9px;
+    background: var(--lq-orange-tint);
+    color: var(--lq-orange-deep);
+}
+
+.lq-csum-tile-icon svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.lq-csum-tile-value {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.lq-csum-tile-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.lq-csum-tile-sub {
+    display: block;
+    font-size: 0.6875rem;
+    color: var(--lq-muted);
+}
+
+/* The client's timeline: a block per day. */
+.lq-ctl {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.lq-ctl-date {
+    margin: 0 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--lq-muted);
+}
+
+.lq-ctl-on {
+    color: var(--lq-ink-soft);
+}
+
+
+/* Reach out (ReachOut): one row per lead or client that should hear from us, the reasons as chips. */
+.lq-reach {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lq-reach-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 1rem 1.5rem 1rem 1.75rem;
+    border-top: 1px solid var(--lq-hairline);
+    transition: background-color 160ms var(--lq-ease);
+}
+
+.lq-reach-row:hover {
+    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+}
+
+.lq-reach-bar {
+    position: absolute;
+    top: 0.875rem;
+    bottom: 0.875rem;
+    left: 0.75rem;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--lq-warning);
+    opacity: 0.7;
+}
+
+.lq-reach-urgent .lq-reach-bar {
+    background: var(--lq-danger);
+    opacity: 1;
+}
+
+.lq-reach-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lq-reach-name button.lq-cell-title {
+    text-align: left;
+}
+
+.lq-reach-why {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lq-reach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--lq-warning-tint);
+    color: var(--lq-warning);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.lq-reach-chip svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.lq-reach-chip-urgent {
+    background: var(--lq-danger-tint);
+    color: var(--lq-danger);
+}
+
+.lq-reach-meta {
+    margin: 0.375rem 0 0;
+    font-size: 0.75rem;
+    color: var(--lq-muted);
+}
+
+.lq-reach-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    align-self: center;
+}
+
+/* "Write with AI" above the email's message. */
+.lq-mail-ai {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--lq-radius-inner);
+    background: color-mix(in srgb, #8b5cf6 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8b5cf6 25%, transparent);
+}
+
+/* The lead's own summary strip (ReachOut + its story in numbers). */
+.lq-lead-glance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.lq-lead-glance-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lq-lead-glance-facts li {
+    padding: 0.5rem 0.625rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--lq-ink) 3%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lq-hairline);
+}
+
+.lq-lead-glance-facts span {
+    display: block;
+    font-size: 0.6875rem;
+    color: var(--lq-muted);
+}
+
+.lq-lead-glance-facts strong {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
 } /* @layer components */

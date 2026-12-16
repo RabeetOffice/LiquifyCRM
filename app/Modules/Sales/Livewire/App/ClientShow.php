@@ -8,6 +8,8 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Livewire\Concerns\WithConfirmation;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
+use App\Modules\Core\Support\Ai\Ai;
+use App\Modules\Core\Support\Ai\AiUnavailable;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Mail\Livewire\Concerns\SendsEmails;
 use App\Modules\Mail\Models\EmailThread;
@@ -31,6 +33,8 @@ use App\Modules\Sales\Models\ClientNote;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Sales\Support\CareTeams;
 use App\Modules\Sales\Support\ClientCare;
+use App\Modules\Sales\Support\ClientJourney;
+use App\Modules\Sales\Support\ClientSummary;
 use App\Modules\Sales\Support\Money;
 use App\Modules\Sales\Support\SalePayments;
 use App\Modules\Sites\Support\LeadSites;
@@ -68,6 +72,17 @@ final class ClientShow extends Component
     public Client $client;
 
     public string $tab = 'story';
+
+    /**
+     * The assistant's summary on the screen (its sentence and points), for whoever asked.
+     *
+     * @var array{intro: string, points: list<string>}|null
+     */
+    #[Locked]
+    public ?array $aiSummary = null;
+
+    #[Locked]
+    public ?string $aiError = null;
 
     public function mount(Brand $brand, Client $client): void
     {
@@ -554,6 +569,32 @@ final class ClientShow extends Component
         $this->client->refresh();
     }
 
+    /** The assistant's summary of the client: the journey this person sees, no money, no contacts. */
+    public function summarise(): void
+    {
+        $this->authorize('view', $this->client);
+        abort_unless(Ai::enabled(), 404);
+
+        $user = $this->user();
+        $care = ClientCare::ready() && $user->can('care', $this->client);
+        $leads = $this->visibleLeads();
+        $this->client->loadMissing(ClientCare::ready() ? ['department', 'owner'] : []);
+
+        try {
+            $this->aiSummary = ClientSummary::of($this->client, ClientJourney::of($this->client, $user, $care, $leads, $this->visibleSales($care)), $leads, $user);
+            $this->aiError = null;
+        } catch (AiUnavailable $exception) {
+            $this->aiSummary = null;
+            $this->aiError = $exception->getMessage();
+        }
+    }
+
+    public function closeSummary(): void
+    {
+        $this->aiSummary = null;
+        $this->aiError = null;
+    }
+
     public function render(): View
     {
         $user = $this->user();
@@ -563,16 +604,8 @@ final class ClientShow extends Component
         $this->client->loadMissing($ready ? ['department', 'owner', 'helpers', 'handedOverBy', 'closedBy'] : []);
 
         // The Upsell side sees every sale; front sales only its own.
-        $sales = Sale::query()
-            ->where('client_id', $this->client->getKey())
-            ->when(! $care, fn (Builder $query): Builder => $query->visibleTo($user))
-            ->with(['closer', 'department', ...(SalePayments::ready() ? ['payments.recorder'] : [])])
-            ->oldest('closed_at')
-            ->oldest('id')
-            ->get();
-
-        $leads = Lead::query()->visibleTo($user)->where('client_id', $this->client->getKey())->with(['status', 'assignee'])->latest('id')->get();
-        LeadSites::attach($leads);
+        $sales = $this->visibleSales($care);
+        $leads = $this->visibleLeads();
 
         // Front sales, before the hand-over, sees what it added itself and what sits on its own leads.
         $files = ! $ready ? new Collection : ClientFile::query()
@@ -596,6 +629,8 @@ final class ClientShow extends Component
             'stage' => $this->client->stage(),
             'sales' => $sales,
             'story' => $this->story($sales),
+            'journey' => ClientJourney::of($this->client, $user, $care, $leads, $sales),
+            'aiOn' => Ai::enabled(),
             'totals' => [
                 'all' => (float) $sales->sum('amount'),
                 'front' => (float) $sales->reject(fn (Sale $sale): bool => $sale->isUpsell())->sum('amount'),
@@ -633,6 +668,31 @@ final class ClientShow extends Component
     }
 
     // -------------------------------------------------------------- internals
+
+    /**
+     * The sales this person sees: the Upsell side every one, front sales only its own.
+     *
+     * @return Collection<int, Sale>
+     */
+    private function visibleSales(bool $care): Collection
+    {
+        return Sale::query()
+            ->where('client_id', $this->client->getKey())
+            ->when(! $care, fn (Builder $query): Builder => $query->visibleTo($this->user()))
+            ->with(['closer', 'department', ...(SalePayments::ready() ? ['payments.recorder'] : [])])
+            ->oldest('closed_at')
+            ->oldest('id')
+            ->get();
+    }
+
+    /** @return Collection<int, Lead> */
+    private function visibleLeads(): Collection
+    {
+        $leads = Lead::query()->visibleTo($this->user())->where('client_id', $this->client->getKey())->with(['status', 'assignee'])->latest('id')->get();
+        LeadSites::attach($leads);
+
+        return $leads;
+    }
 
     /**
      * @param  Collection<int, Lead>  $leads
