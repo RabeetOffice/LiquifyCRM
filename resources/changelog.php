@@ -20,6 +20,17 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.74.1',
+        'date' => '2026-12-18',
+        'title' => 'A lighter Pipeline',
+        'changes' => [
+            ['improved', 'Pipeline: moving a card no longer sends the whole board back (on a busy brand that was over a megabyte each time), so cards move at once and the board stays smooth while the team works.'],
+            ['improved', 'Pipeline: each column shows its first 40 cards (Won and Lost their latest 20) with Show more underneath, and Won and Lost link to their full list on Leads. The numbers at the top of each column still count every lead.'],
+            ['improved', 'Pipeline cards are about a third of their old size to download, with the same look.'],
+            ['fixed', 'A card flicked quickly to another column now always moves.'],
+        ],
+    ],
+    [
         'version' => '1.74.0',
         'date' => '2026-12-18',
         'title' => 'Faster leads, Pipeline dragged like Trello',

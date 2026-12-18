@@ -7,6 +7,7 @@ namespace App\Modules\Leads\Livewire\App;
 use App\Modules\Auth\Models\User;
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Enums\Permission;
+use App\Modules\Core\Support\SlimHtml;
 use App\Modules\Leads\Actions\ChangeLeadStatus;
 use App\Modules\Leads\Exceptions\LeadIsWon;
 use App\Modules\Leads\Livewire\Concerns\HandlesLeadUndo;
@@ -37,6 +38,9 @@ final class Pipeline extends Component
 {
     use AuthorizesRequests;
     use HandlesLeadUndo;
+
+    /** Cards a column shows at first, and how many more each Show more brings. A closed column (Won, Lost) starts with half. */
+    public const PAGE = 40;
 
     /** An open lead nobody has touched for this many days is marked quiet on its card. */
     public const QUIET_AFTER_DAYS = 7;
@@ -69,6 +73,26 @@ final class Pipeline extends Component
 
     #[Url(except: 'newest')]
     public string $order = 'newest';
+
+    /**
+     * How many times Show more was clicked, per column (status id).
+     *
+     * @var array<int, int>
+     */
+    public array $more = [];
+
+    public function showMore(int $statusId): void
+    {
+        $this->more[$statusId] = min(50, ($this->more[$statusId] ?? 0) + 1);
+    }
+
+    /** Another owner, search or order starts every column from its first cards again. */
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['search', 'owner', 'order'], true)) {
+            $this->more = [];
+        }
+    }
 
     public function mount(Brand $brand): void
     {
@@ -118,6 +142,10 @@ final class Pipeline extends Component
         $this->placed = array_slice($this->placed, -50, null, true);
 
         $this->toast($lead->name.' → '.$status->name, null, 'success', $this->undoPayload($lead, 'status', $previous));
+
+        // The card is already where it was dropped in the browser and the counts moved with it: the board is not
+        // sent again (it was over a megabyte on a busy brand). A refused move above redraws it, putting the card back.
+        $this->skipRender();
     }
 
     #[On('lead-updated')]
@@ -168,27 +196,51 @@ final class Pipeline extends Component
         $like = '%'.$this->search.'%';
         $statuses = LeadStatus::query()->ordered()->get();
 
-        $leads = Lead::query()
+        // Every question about the board asks the same leads: this person's, not archived, with the filters.
+        $base = fn (): Builder => Lead::query()
             ->visibleTo($user)
             ->unarchived()
             ->when($this->search !== '', fn (Builder $q): Builder => $q->where(fn (Builder $w): Builder => $this->searchContacts($w->where('name', 'like', $like)->when(ProfileNames::ready(), fn (Builder $n): Builder => $n->orWhere('profile_name', 'like', $like)))))
             ->when((! $agent || $team) && $this->owner === 'none', fn (Builder $q): Builder => $q->whereNull('assigned_to'))
             ->when($this->owner === 'mine', fn (Builder $q): Builder => $q->where('assigned_to', $user->getKey()))
-            ->when(! $agent && ctype_digit($this->owner), fn (Builder $q): Builder => $q->where('assigned_to', (int) $this->owner))
-            ->with(['assignee', 'department'])
-            ->orderBy(self::ORDERS[$this->order][1] ?? 'created_at', self::ORDERS[$this->order][2] ?? 'desc')
-            ->orderByDesc('id')
-            ->limit(400)
-            ->get();
+            ->when(! $agent && ctype_digit($this->owner), fn (Builder $q): Builder => $q->where('assigned_to', (int) $this->owner));
+
+        $closed = $statuses->filter(fn (LeadStatus $status): bool => $status->is_won || $status->is_lost)->modelKeys();
+        $wonIds = $statuses->where('is_won', true)->modelKeys();
+
+        /** @var array<int, int> $counts */
+        $counts = $base()->toBase()->selectRaw('status_id, count(*) as n')->groupBy('status_id')->pluck('n', 'status_id')->map(fn (mixed $n): int => (int) $n)->all();
+
+        // Each column brings its first cards only (a closed one half as many), and more on Show more.
+        $loaded = (new Lead)->newCollection();
+        foreach ($statuses as $status) {
+            if (($counts[$status->getKey()] ?? 0) === 0) {
+                continue;
+            }
+            $first = in_array($status->getKey(), $closed, true) ? intdiv(self::PAGE, 2) : self::PAGE;
+            $loaded = $loaded->merge($base()
+                ->where('status_id', $status->getKey())
+                ->with(['assignee', 'department'])
+                ->orderBy(self::ORDERS[$this->order][1] ?? 'created_at', self::ORDERS[$this->order][2] ?? 'desc')
+                ->orderByDesc('id')
+                ->limit($first + self::PAGE * (int) ($this->more[$status->getKey()] ?? 0))
+                ->get());
+        }
+
+        // A card dropped here stays in view even when its place in the order is past the column's first cards.
+        $missing = array_diff(array_map('intval', array_keys($this->placed)), $loaded->modelKeys());
+        if ($missing !== []) {
+            $loaded = $loaded->merge($base()->whereKey($missing)->with(['assignee', 'department'])->get());
+        }
+        $leads = $loaded;
 
         LeadSites::attach($leads);
 
-        $closed = $statuses->filter(fn (LeadStatus $status): bool => $status->is_won || $status->is_lost)->modelKeys();
         $open = $leads->reject(fn (Lead $lead): bool => in_array($lead->status_id, $closed, true));
         $quietBefore = now()->subDays(self::QUIET_AFTER_DAYS);
-        $won = $leads->whereIn('status_id', $statuses->where('is_won', true)->modelKeys());
-        // Only the money this person may see: front sales does not add up each other's sales.
-        $wonTotal = $won->isEmpty() ? 0.0 : (float) Sale::query()->visibleTo($user)->whereIn('lead_id', $won->modelKeys())->sum('amount');
+        $won = $leads->whereIn('status_id', $wonIds);
+        // Only the money this person may see: front sales does not add up each other's sales. All won leads, shown or not.
+        $wonTotal = array_sum(array_intersect_key($counts, array_flip($wonIds))) === 0 ? 0.0 : (float) Sale::query()->visibleTo($user)->whereIn('lead_id', $base()->whereIn('status_id', $wonIds)->select('id'))->sum('amount');
         $columns = $leads->groupBy('status_id')->map(fn (Collection $cards): Collection => $this->placeDropped($cards->values()));
 
         // A card moves only for whoever works its lead; a colleague's card is looked at, not dragged.
@@ -201,8 +253,14 @@ final class Pipeline extends Component
             unset($movable[(int) $leadId]);
         }
 
+        // The bar's numbers count every lead on the board, not only the cards in view.
+        $openTotal = array_sum(array_diff_key($counts, array_flip($closed)));
+        $openLeads = fn (): Builder => $base()->whereNotIn('status_id', $closed);
+
         return view('leads::livewire.app.pipeline', [
             'statuses' => $statuses,
+            'counts' => $counts,
+            'slim' => new SlimHtml,
             'columns' => $statuses->mapWithKeys(fn (LeadStatus $status): array => [$status->getKey() => $columns->get($status->getKey(), collect())]),
             'movable' => $movable,
             'agent' => $agent,
@@ -210,10 +268,10 @@ final class Pipeline extends Component
             'canManageStages' => $user->can('viewAny', LeadStatus::class),
             'agentOptions' => $agent ? [] : app(AssignableAgents::class)->for($user, $this->brand),
             'summary' => [
-                'open' => $open->count(),
-                'unassigned' => $open->whereNull('assigned_to')->count(),
+                'open' => $openTotal,
+                'unassigned' => $openTotal === 0 ? 0 : $openLeads()->whereNull('assigned_to')->count(),
                 // Overdue follow-ups are counted on the leads you work, as on the Follow-ups screen.
-                'overdue' => $open->filter(fn (Lead $lead): bool => isset($movable[$lead->getKey()]) && (bool) $lead->next_follow_up_at?->isPast())->count(),
+                'overdue' => $openTotal === 0 ? 0 : $openLeads()->when(! $user->isGlobalAdmin(), fn (Builder $q): Builder => $q->workedBy($user))->where('next_follow_up_at', '<', now())->count(),
             ],
             'quiet' => $open->filter(fn (Lead $lead): bool => $lead->last_activity_at !== null && $lead->last_activity_at->lt($quietBefore))->values()->modelKeys(),
             'wonTotal' => $wonTotal > 0 ? Money::format($wonTotal, $this->brand->currency) : null,

@@ -757,6 +757,10 @@ Alpine.data('kanban', () => ({
         };
         const up = () => {
             stop();
+            // A quick flick can end before the next frame: it is still a drag when the pointer went far enough.
+            if (last && this.drag === null && Math.hypot(last.clientX - start.x, last.clientY - start.y) >= 6) {
+                this.lift(card, id, start);
+            }
             if (last && this.drag) this.follow(last);
             if (this.drag) this.drop(false);
         };
@@ -839,7 +843,8 @@ Alpine.data('kanban', () => ({
             const cards = [...body.children].filter((c) => c !== d.card && c.classList.contains('lq-kcard'));
             const onHead = ! body.contains(under);
             const before = onHead ? (cards[0] ?? null) : (cards.find((c) => { const r = c.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; }) ?? null);
-            const target = before ?? body.querySelector(':scope > .lq-column-empty');
+            // At the bottom: above the "No leads here" note or the Show more row, never under them.
+            const target = before ?? body.querySelector(':scope > .lq-column-empty, :scope > .lq-column-more');
 
             if (d.card.parentElement !== body || d.card.nextElementSibling !== target) {
                 this.slide([d.card.parentElement, body], () => body.insertBefore(d.card, target));

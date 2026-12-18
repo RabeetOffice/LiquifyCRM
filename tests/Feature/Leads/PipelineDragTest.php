@@ -45,10 +45,11 @@ it('puts a dropped card where it was dropped and keeps it there while the board 
     // Between the second and the third card.
     Livewire::actingAs($this->agent)
         ->test(Pipeline::class, ['brand' => $this->brand])
+        // A move that worked sends no board back: the card is already in place in the browser.
         ->call('move', $moving->getKey(), $contacted, $third->getKey())
-        ->assertSeeInOrder(['First Contacted', 'Second Contacted', 'Moving Card', 'Third Contacted'])
+        ->assertNoRedirect()
         ->assertSet('placed', [$moving->getKey() => $third->getKey()])
-        // Still there after a redraw.
+        // The next redraw puts it where it was dropped.
         ->call('$refresh')
         ->assertSeeInOrder(['First Contacted', 'Second Contacted', 'Moving Card', 'Third Contacted']);
 
@@ -67,11 +68,13 @@ it('puts a card dropped at the end at the bottom, and at the top when the card i
     $board = Livewire::actingAs($this->agent)
         ->test(Pipeline::class, ['brand' => $this->brand])
         ->call('move', $moving->getKey(), $contacted, null)
+        ->call('$refresh')
         ->assertSeeInOrder(['First Contacted', 'Last Contacted', 'Moving Card']);
 
     // The card it was dropped above moves on: it goes to the top of the column.
     $board->call('move', $other->getKey(), $contacted, $last->getKey())
         ->call('move', $last->getKey(), ($this->status)('qualified')->getKey())
+        ->call('$refresh')
         ->assertSeeInOrder(['Other Moving', 'First Contacted', 'Moving Card']);
 });
 
@@ -99,4 +102,40 @@ it('opens only leads the person may see in the slide-over', function (): void {
         ->call('openLead', $mine->getKey())
         ->dispatch('lead-deleted', id: $mine->getKey())
         ->assertSet('open', null);
+});
+
+it('shows the first cards of a long column, more on Show more, and every total', function (): void {
+    foreach (range(1, Pipeline::PAGE + 5) as $n) {
+        ($this->lead)('New Lead '.$n, 'new', $n);
+    }
+    foreach (range(1, 25) as $n) {
+        ($this->lead)('Lost Lead '.$n, 'lost', $n);
+    }
+    $new = ($this->status)('new');
+    $lost = ($this->status)('lost');
+
+    $board = Livewire::actingAs($this->agent)
+        ->test(Pipeline::class, ['brand' => $this->brand])
+        ->assertSeeHtml('<span class="lq-column-count">'.(Pipeline::PAGE + 5).'</span>')
+        ->assertSeeHtml('<span class="lq-column-count">25</span>')
+        ->assertSee('New Lead 1')
+        ->assertDontSee('New Lead '.(Pipeline::PAGE + 1))
+        ->assertSee('Show 5 more')
+        // Won and Lost start with half a page and point to the whole list.
+        ->assertSee('Lost Lead 20')
+        ->assertDontSee('Lost Lead 21')
+        ->assertSee('All 25 in Leads');
+
+    $board->call('showMore', $new->getKey())
+        ->assertSee('New Lead '.(Pipeline::PAGE + 5))
+        ->call('showMore', $lost->getKey())
+        ->assertSee('Lost Lead 25')
+        ->assertDontSee('Show 5 more')
+        // Another search starts the columns again.
+        ->set('search', 'Lead')
+        ->assertSet('more', []);
+
+    // The icons are drawn once and the cards point at them.
+    expect(substr_count($board->html(), '<symbol '))->toBeLessThan(15)
+        ->and($board->html())->toContain('<use href="#lq-i-');
 });

@@ -7295,6 +7295,17 @@ a.lq-boardbar-item:hover {
     visibility: hidden;
 }
 
+/* Under a long column: the next cards, and for Won and Lost the whole list on Leads. */
+.lq-column-more {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0 0.5rem;
+    font-size: 0.8125rem;
+}
+
 .lq-column-body:has(> .lq-kcard) > .lq-column-empty {
     display: none;
 }
