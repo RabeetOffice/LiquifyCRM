@@ -10,7 +10,6 @@ use App\Modules\Core\Enums\Permission;
 use App\Modules\Leads\Actions\ChangeLeadStatus;
 use App\Modules\Leads\Exceptions\LeadIsWon;
 use App\Modules\Leads\Livewire\Concerns\HandlesLeadUndo;
-use App\Modules\Leads\Livewire\Concerns\PreviewsLead;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadStatus;
 use App\Modules\Leads\Support\AssignableAgents;
@@ -21,6 +20,7 @@ use App\Modules\Sites\Support\LeadSites;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
@@ -37,7 +37,6 @@ final class Pipeline extends Component
 {
     use AuthorizesRequests;
     use HandlesLeadUndo;
-    use PreviewsLead;
 
     /** An open lead nobody has touched for this many days is marked quiet on its card. */
     public const QUIET_AFTER_DAYS = 7;
@@ -46,6 +45,16 @@ final class Pipeline extends Component
 
     #[Url(except: '')]
     public string $search = '';
+
+    /**
+     * Where cards were dropped on this board, like Trello: lead id => the card
+     * it was dropped above (null = the bottom of the column), oldest drop
+     * first. Kept while the board is open only: there is no saved position,
+     * a column's order is otherwise the Sort choice.
+     *
+     * @var array<int, int|null>
+     */
+    public array $placed = [];
 
     /** '' for everyone, 'none' for unassigned, 'mine', or a person's id. */
     #[Url(except: '')]
@@ -67,7 +76,8 @@ final class Pipeline extends Component
         $this->authorize('viewAny', Lead::class);
     }
 
-    public function move(int $leadId, int $statusId): void
+    /** $before: the card it was dropped above, null at the bottom of the column. */
+    public function move(int $leadId, int $statusId, ?int $before = null): void
     {
         $lead = Lead::query()->with('assignee')->findOrFail($leadId);
         $this->authorize('view', $lead);
@@ -85,7 +95,8 @@ final class Pipeline extends Component
         }
 
         if ($status->is_won) {
-            $this->open = $lead->getKey();
+            // The slide-over (LeadSheet) opens on that lead with its Mark as Won button.
+            $this->dispatch('lq-open-lead', id: $lead->getKey(), name: $lead->name);
             $this->toastWarning('Record the sale first', 'Click Mark as Won on '.$lead->name.' to enter the amount.');
 
             return;
@@ -101,6 +112,11 @@ final class Pipeline extends Component
             return;
         }
 
+        // The card stays where it was dropped (a later drop of the same card counts, the oldest are forgotten).
+        unset($this->placed[(int) $lead->getKey()]);
+        $this->placed[(int) $lead->getKey()] = $before;
+        $this->placed = array_slice($this->placed, -50, null, true);
+
         $this->toast($lead->name.' → '.$status->name, null, 'success', $this->undoPayload($lead, 'status', $previous));
     }
 
@@ -113,7 +129,35 @@ final class Pipeline extends Component
     #[On('lead-deleted')]
     public function leadDeleted(): void
     {
-        $this->open = null;
+        // Redraws without the lead; the slide-over (LeadSheet) closes itself.
+    }
+
+    /**
+     * A column's cards with the ones dropped on this board where they were put:
+     * above the card they were dropped on, at the bottom, or at the top when
+     * that card is no longer in the column.
+     *
+     * @param  Collection<int, Lead>  $cards
+     * @return Collection<int, Lead>
+     */
+    private function placeDropped(Collection $cards): Collection
+    {
+        $list = $cards->all();
+
+        foreach ($this->placed as $id => $before) {
+            $at = array_search((int) $id, array_map(fn (Lead $lead): int => (int) $lead->getKey(), $list), true);
+
+            if ($at === false) {
+                continue;
+            }
+
+            [$card] = array_splice($list, $at, 1);
+            $keys = array_map(fn (Lead $lead): int => (int) $lead->getKey(), $list);
+            $to = $before === null ? count($list) : array_search((int) $before, $keys, true);
+            array_splice($list, $to === false ? 0 : $to, 0, [$card]);
+        }
+
+        return new Collection($list);
     }
 
     public function render(): View
@@ -145,7 +189,7 @@ final class Pipeline extends Component
         $won = $leads->whereIn('status_id', $statuses->where('is_won', true)->modelKeys());
         // Only the money this person may see: front sales does not add up each other's sales.
         $wonTotal = $won->isEmpty() ? 0.0 : (float) Sale::query()->visibleTo($user)->whereIn('lead_id', $won->modelKeys())->sum('amount');
-        $columns = $leads->groupBy('status_id');
+        $columns = $leads->groupBy('status_id')->map(fn (Collection $cards): Collection => $this->placeDropped($cards->values()));
 
         // A card moves only for whoever works its lead; a colleague's card is looked at, not dragged.
         $movable = array_flip($user->isGlobalAdmin() || $leads->isEmpty()
@@ -173,7 +217,6 @@ final class Pipeline extends Component
             ],
             'quiet' => $open->filter(fn (Lead $lead): bool => $lead->last_activity_at !== null && $lead->last_activity_at->lt($quietBefore))->values()->modelKeys(),
             'wonTotal' => $wonTotal > 0 ? Money::format($wonTotal, $this->brand->currency) : null,
-            'previewLead' => $this->previewLead($user),
         ]);
     }
 

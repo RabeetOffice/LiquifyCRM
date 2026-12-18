@@ -19,7 +19,6 @@ use App\Modules\Leads\Actions\SendLeadToDepartment;
 use App\Modules\Leads\Enums\LeadSource;
 use App\Modules\Leads\Exceptions\LeadIsWon;
 use App\Modules\Leads\Exports\LeadsExport;
-use App\Modules\Leads\Livewire\Concerns\PreviewsLead;
 use App\Modules\Leads\Livewire\Concerns\TakesLeads;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadStatus;
@@ -52,7 +51,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 final class LeadsIndex extends Component
 {
     use AuthorizesRequests;
-    use PreviewsLead;
     use TakesLeads;
     use WithConfirmation;
     use WithTableState {
@@ -130,9 +128,6 @@ final class LeadsIndex extends Component
         $this->brand = $brand;
         $this->authorize('viewAny', Lead::class);
 
-        if (is_numeric(request()->query('open'))) {
-            $this->open = (int) request()->query('open');
-        }
     }
 
     public function updated(string $property): void
@@ -190,7 +185,6 @@ final class LeadsIndex extends Component
     #[On('lead-deleted')]
     public function leadDeleted(): void
     {
-        $this->open = null;
         $this->selected = [];
     }
 
@@ -479,7 +473,6 @@ final class LeadsIndex extends Component
             'agentOptions' => $agentOptions,
             'chips' => $chips,
             'currentOrder' => $this->sort !== '' ? '' : $this->currentOrder(),
-            'previewLead' => $this->previewLead($user),
             'fullContact' => $leads->mapWithKeys(fn (Lead $lead): array => [$lead->getKey() => $visibility->canSeeFull($user, $lead)])->all(),
             // The Owner cell opens the assign menu for whoever may assign that lead.
             'canAssign' => $agent ? [] : $this->assignable($leads->getCollection(), $user),

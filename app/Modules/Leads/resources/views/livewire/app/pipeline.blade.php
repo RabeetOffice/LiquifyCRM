@@ -1,15 +1,9 @@
 {{-- The board reloads when something in the brand changes (lq-changed, see app.js) and once a minute anyway,
-     but never while a card is being dragged. --}}
+     but never while a card is being dragged. Dragging is Trello's: the card lifts and tilts under the pointer, the
+     columns make room, and a dropped card lands at the top of its column (`kanban` in app.js, `$lifted`). --}}
 <div
     class="lq-wide flex flex-col gap-5"
-    x-data="{
-        dragging: null,
-        over: null,
-        timer: null,
-        reload() { if (this.dragging === null && ! document.hidden) this.$wire.$refresh() },
-        init() { this.timer = setInterval(() => this.reload(), 60000) },
-        destroy() { clearInterval(this.timer) },
-    }"
+    x-data="kanban"
     x-on:lq-changed.window="reload()"
 >
     <x-ui.page-header title="Pipeline" subtitle="Drag a card to move a lead along. Click one to open it.">
@@ -63,10 +57,8 @@
             <section
                 class="lq-column"
                 style="--pill-color: {{ $status->color }}"
+                data-status="{{ $status->getKey() }}"
                 :class="{ 'lq-column-over': over === {{ $status->getKey() }} }"
-                x-on:dragover.prevent="over = {{ $status->getKey() }}"
-                x-on:dragleave="over === {{ $status->getKey() }} && (over = null)"
-                x-on:drop.prevent="if (dragging) { $wire.move(dragging, {{ $status->getKey() }}); } dragging = null; over = null"
                 wire:key="column-{{ $status->getKey() }}"
             >
                 <header class="lq-column-head">
@@ -83,16 +75,14 @@
                         <a
                             href="{{ route('brand.leads.show', ['brand' => $brand->slug, 'lead' => $lead]) }}"
                             class="lq-kcard"
-                            :class="{ 'lq-kcard-dragging': dragging === {{ $lead->getKey() }} }"
+                            draggable="false"
                             @if (isset($movable[$lead->getKey()]))
-                                draggable="true"
-                                x-on:dragstart="dragging = {{ $lead->getKey() }}; $event.dataTransfer.effectAllowed = 'move'"
+                                x-on:pointerdown="press($event, {{ $lead->getKey() }})"
                             @else
-                                draggable="false"
+                                data-still
                             @endif
-                            x-on:dragend="dragging = null; over = null"
                             onclick="if (! (event.ctrlKey || event.metaKey || event.shiftKey)) event.preventDefault()"
-                            x-on:click="if (! $event.ctrlKey && ! $event.metaKey && ! $event.shiftKey) { $wire.open = {{ $lead->getKey() }}; $wire.openLead({{ $lead->getKey() }}) }"
+                            x-on:click="if (! $event.ctrlKey && ! $event.metaKey && ! $event.shiftKey) { $dispatch('lq-open-lead', { id: {{ $lead->getKey() }}, name: @js($lead->name) }) }"
                             wire:key="card-{{ $lead->getKey() }}"
                         >
                             <div class="lq-kcard-top">
@@ -132,5 +122,5 @@
         @endforeach
     </div>
 
-    @include('leads::livewire.app.partials.lead-sheet')
+    @livewire(\App\Modules\Leads\Livewire\App\LeadSheet::class, [], key('lead-sheet'))
 </div>

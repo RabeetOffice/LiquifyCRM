@@ -39,7 +39,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="lq-reach-name">
                                 @if ($isLead)
-                                    <button type="button" class="lq-cell-title" x-on:click="$wire.open = {{ $record->getKey() }}; $wire.openLead({{ $record->getKey() }})">{{ $record->name }}</button>
+                                    <button type="button" class="lq-cell-title" x-on:click="$dispatch('lq-open-lead', { id: {{ $record->getKey() }}, name: @js($record->name) })">{{ $record->name }}</button>
                                     <x-ui.status-pill :status="$record->status" />
                                 @else
                                     <a href="{{ route('brand.clients.show', ['brand' => $brand->slug, 'client' => $record]) }}" class="lq-cell-title" wire:navigate>{{ $record->name }}</a>
@@ -67,7 +67,7 @@
                                 </button>
                             @endif
                             @if ($isLead)
-                                <button type="button" class="lq-btn lq-btn-ghost lq-btn-sm" x-on:click="$wire.open = {{ $record->getKey() }}; $wire.openLead({{ $record->getKey() }})">Open</button>
+                                <button type="button" class="lq-btn lq-btn-ghost lq-btn-sm" x-on:click="$dispatch('lq-open-lead', { id: {{ $record->getKey() }}, name: @js($record->name) })">Open</button>
                             @else
                                 <x-ui.button size="sm" variant="ghost" :href="route('brand.clients.show', ['brand' => $brand->slug, 'client' => $record])">Open</x-ui.button>
                             @endif
@@ -82,5 +82,5 @@
         @include('gmail::partials.compose-sheet', ['email' => $email])
     @endif
 
-    @include('leads::livewire.app.partials.lead-sheet')
+    @livewire(\App\Modules\Leads\Livewire\App\LeadSheet::class, [], key('lead-sheet'))
 </div>

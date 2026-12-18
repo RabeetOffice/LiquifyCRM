@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Leads\Livewire\App\LeadPanel;
+use App\Modules\Leads\Livewire\App\LeadSheet;
 use App\Modules\Leads\Livewire\App\LeadsIndex;
 use App\Modules\Leads\Livewire\App\Pipeline;
 use App\Modules\Leads\Models\Lead;
@@ -42,13 +43,14 @@ it('shows the filters in use as chips and takes one away at a time', function ()
         ->test(LeadsIndex::class, ['brand' => $this->brand])
         ->set('assigned', 'no')
         ->set('status', (string) ($this->status)('new')->getKey())
-        ->assertSee('Unassigned only')
+        ->assertSee("removeFilter('assigned')", false)
         ->assertSee('Status: New')
         ->assertSee('Waiting Lead')
         ->assertDontSee('Owned Lead')
         ->call('removeFilter', 'assigned')
         ->assertSet('assigned', '')
-        ->assertDontSee('Unassigned only')
+        // The filters panel is always in the page (it opens in the browser): look for the chip, not the words.
+        ->assertDontSee("removeFilter('assigned')", false)
         ->assertSee('Status: New')
         ->assertSee('Owned Lead')
         ->call('removeFilter', 'brand')
@@ -59,8 +61,14 @@ it('opens a lead in the slide-over and quietly closes it when the lead is out of
     $mine = Lead::factory()->create(['brand_id' => $this->brand->getKey(), 'department_id' => $this->department->getKey(), 'assigned_to' => $this->agent->getKey(), 'name' => 'Sarah Lee']);
     $other = Lead::factory()->create(['brand_id' => $this->brand->getKey(), 'department_id' => department($this->brand, ['name' => 'Publishing'])->getKey(), 'name' => 'Someone Else']);
 
+    // The list carries the slide-over as a component of its own, so opening a lead never redraws the list.
     Livewire::actingAs($this->agent)
         ->test(LeadsIndex::class, ['brand' => $this->brand])
+        ->assertSee('lq-open-lead', false)
+        ->assertSeeLivewire(LeadSheet::class);
+
+    Livewire::actingAs($this->agent)
+        ->test(LeadSheet::class)
         ->call('openLead', $mine->getKey())
         ->assertSee('sheet-lead-'.$mine->getKey(), false)
         ->call('openLead', $other->getKey())
@@ -106,6 +114,7 @@ it('narrows the pipeline to one owner and opens a card in the slide-over', funct
 
     Livewire::actingAs($this->manager)
         ->test(Pipeline::class, ['brand' => $this->brand])
+        ->assertSeeLivewire(LeadSheet::class)
         ->assertSee('Owned Lead')
         ->assertSee('Waiting Lead')
         ->set('owner', (string) $this->agent->getKey())
@@ -115,10 +124,8 @@ it('narrows the pipeline to one owner and opens a card in the slide-over', funct
         ->assertSee('Waiting Lead')
         ->assertDontSee('Owned Lead')
         ->set('owner', '')
-        ->call('openLead', $owned->getKey())
-        ->assertSee('lq-sheet-wide', false)
         ->call('move', $owned->getKey(), ($this->status)('won')->getKey())
-        ->assertSet('open', $owned->getKey());
+        ->assertDispatched('lq-open-lead', id: $owned->getKey());
 
     expect($owned->fresh()->status->slug)->toBe('new');
 });

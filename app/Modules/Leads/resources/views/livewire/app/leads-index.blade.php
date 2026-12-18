@@ -70,7 +70,8 @@
                     <x-heroicon-o-magnifying-glass />
                     <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name, email or phone" aria-label="Search leads">
                 </label>
-                <button type="button" @class(['lq-btn lq-btn-secondary lq-btn-sm', 'lq-btn-on' => $showFilters || $hasFilters]) wire:click="$toggle('showFilters')" aria-expanded="{{ $showFilters ? 'true' : 'false' }}">
+                {{-- Opening the filters is the browser's job: no trip to the server for a panel that is already in the page. --}}
+                <button type="button" @class(['lq-btn lq-btn-secondary lq-btn-sm', 'lq-btn-on' => $hasFilters]) x-data x-bind:class="{ 'lq-btn-on': $wire.showFilters }" x-on:click="$wire.showFilters = ! $wire.showFilters" x-bind:aria-expanded="$wire.showFilters ? 'true' : 'false'">
                     <x-heroicon-o-adjustments-horizontal />
                     Filters
                     @if ($hasFilters)
@@ -80,7 +81,7 @@
             </div>
         </div>
 
-        @if ($showFilters)
+        <div class="lq-filters-hold" x-data x-show="$wire.showFilters" @if (! $showFilters) x-cloak @endif>
             <div class="lq-filters">
                 <x-ui.field label="Status">
                     <x-ui.select wire:model.live="status" placeholder="Any status" class="lq-input-sm">
@@ -141,7 +142,7 @@
                     <x-ui.input type="date" wire:model.live="until" class="lq-input-sm" />
                 </x-ui.field>
             </div>
-        @endif
+        </div>
 
         @if ($hasFilters)
             <div class="lq-chips">
@@ -180,7 +181,7 @@
                     <thead>
                         <tr>
                             <th class="lq-th-tick">
-                                <input type="checkbox" class="lq-tick" aria-label="Select every lead on this page" x-data x-on:change="$wire.set('selected', $event.target.checked ? @js($leads->pluck('id')->all()) : [])" @checked(count($selected) > 0 && count($selected) === $leads->count())>
+                                <input type="checkbox" class="lq-tick" aria-label="Select every lead on this page" x-data x-on:change="$wire.selected = $event.target.checked ? @js($leads->pluck('id')->all()) : []" x-bind:checked="$wire.selected.length > 0 && $wire.selected.length === {{ $leads->count() }}">
                             </th>
                             <x-ui.sort-th field="name" :sort="$sort" :direction="$direction" label="Lead" />
                             <x-ui.sort-th field="status_id" :sort="$sort" :direction="$direction" label="Status" />
@@ -194,10 +195,14 @@
                     </thead>
                     <tbody class="lq-live">
                         @foreach ($leads as $lead)
-                            @php $leadUrl = route('brand.leads.show', ['brand' => $brand->slug, 'lead' => $lead->getKey()]); @endphp
-                            <tr wire:key="lead-{{ $lead->getKey() }}" x-data x-on:click="$wire.open = {{ $lead->getKey() }}; $wire.openLead({{ $lead->getKey() }})" @class(['lq-row-click', 'lq-selected' => in_array($lead->getKey(), $selected, true), 'lq-row-open' => $previewLead?->is($lead)])>
+                            @php
+                                $leadUrl = route('brand.leads.show', ['brand' => $brand->slug, 'lead' => $lead->getKey()]);
+                                $contact = ($fullContact[$lead->getKey()] ?? false) ? ($lead->email ?? $lead->phone) : ($lead->maskedEmail() ?? $lead->maskedPhone());
+                            @endphp
+                            {{-- The slide-over (LeadSheet) opens from the browser with the name and line this row already shows. --}}
+                            <tr wire:key="lead-{{ $lead->getKey() }}" x-data x-on:click="$dispatch('lq-open-lead', { id: {{ $lead->getKey() }}, name: @js($lead->name), sub: @js((string) $contact) })" x-bind:class="{ 'lq-row-open': $store.leadSheet.open === {{ $lead->getKey() }}, 'lq-selected': $wire.selected.map(Number).includes({{ $lead->getKey() }}) }" class="lq-row-click">
                                 <td class="lq-td-tick" x-data x-on:click.stop>
-                                    <input type="checkbox" class="lq-tick" aria-label="Select {{ $lead->name }}" value="{{ $lead->getKey() }}" wire:model.live="selected">
+                                    <input type="checkbox" class="lq-tick" aria-label="Select {{ $lead->name }}" value="{{ $lead->getKey() }}" wire:model="selected">
                                 </td>
                                 <td class="lq-td-person">
                                     <span class="lq-person">
@@ -207,7 +212,6 @@
                                             <span class="lq-name-line"><a href="{{ $leadUrl }}" class="lq-cell-title" onclick="if (! (event.ctrlKey || event.metaKey || event.shiftKey)) event.preventDefault()" x-data x-on:click="($event.ctrlKey || $event.metaKey || $event.shiftKey) && $event.stopPropagation()">{{ $lead->name }}</a>
                                             @include('leads::partials.heat', ['lead' => $lead])</span>
                                             @php
-                                                $contact = ($fullContact[$lead->getKey()] ?? false) ? ($lead->email ?? $lead->phone) : ($lead->maskedEmail() ?? $lead->maskedPhone());
                                                 $alias = \App\Modules\Leads\Support\ProfileNames::shown($lead);
                                             @endphp
                                             <span class="lq-cell-sub">
@@ -272,10 +276,11 @@
         @endif
     </x-ui.card>
 
-    {{-- Bulk actions float at the bottom while leads are ticked. --}}
-    @if (count($selected) > 0)
+    {{-- Bulk actions float at the bottom while leads are ticked. Ticking is the browser's job (the list is not
+         redrawn for every tick); the choice goes to the server with the action. --}}
+    <div class="lq-floatbar-hold" x-data x-show="$wire.selected.length > 0" @if (count($selected) === 0) x-cloak @endif>
         <div class="lq-floatbar" role="region" aria-label="Actions for the selected leads">
-            <span class="lq-floatbar-count"><span class="lq-count">{{ count($selected) }}</span> selected</span>
+            <span class="lq-floatbar-count"><span class="lq-count" x-text="$wire.selected.length">{{ count($selected) }}</span> selected</span>
             <span class="lq-floatbar-sep" aria-hidden="true"></span>
             @unless ($agent)
                 <button type="button" class="lq-floatbar-btn" wire:click="$set('showBulkAssign', true)"><x-heroicon-o-user-plus /> Assign</button>
@@ -295,15 +300,15 @@
                 <button type="button" class="lq-floatbar-btn lq-floatbar-danger" wire:click="confirmBulkDelete"><x-heroicon-o-trash /> Delete</button>
             @endif
             <span class="lq-floatbar-sep" aria-hidden="true"></span>
-            <button type="button" class="lq-floatbar-btn lq-floatbar-close" wire:click="$set('selected', [])" title="Clear the selection"><x-heroicon-m-x-mark /></button>
+            <button type="button" class="lq-floatbar-btn lq-floatbar-close" x-on:click="$wire.selected = []" title="Clear the selection"><x-heroicon-m-x-mark /></button>
         </div>
-    @endif
+    </div>
 
     @unless ($agent)
         <x-leads::assign-menu />
     @endunless
 
-    @include('leads::livewire.app.partials.lead-sheet')
+    @livewire(\App\Modules\Leads\Livewire\App\LeadSheet::class, ['open' => is_numeric(request()->query('open')) ? (int) request()->query('open') : null], key('lead-sheet'))
 
     {{-- Bulk modals --}}
     <x-ui.modal model="showBulkAssign" :title="'Assign '.count($selected).' '.str('lead')->plural(count($selected))" size="sm">

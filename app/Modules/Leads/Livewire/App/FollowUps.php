@@ -9,7 +9,6 @@ use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
 use App\Modules\Core\Support\ViewerTime;
 use App\Modules\Leads\Actions\ScheduleFollowUp;
-use App\Modules\Leads\Livewire\Concerns\PreviewsLead;
 use App\Modules\Leads\Models\Task;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -34,7 +33,6 @@ use Livewire\WithPagination;
 final class FollowUps extends Component
 {
     use AuthorizesRequests;
-    use PreviewsLead;
     use WithPagination;
     use WithToasts;
 
@@ -168,7 +166,7 @@ final class FollowUps extends Component
     #[On('lead-deleted')]
     public function leadDeleted(): void
     {
-        $this->open = null;
+        // Redraws without the lead; the slide-over (LeadSheet) closes itself.
     }
 
     public function render(): View
@@ -193,7 +191,6 @@ final class FollowUps extends Component
             'counts' => $counts,
             'calendar' => $this->view === 'list' ? null : $this->calendar($base),
             'zoneCity' => ViewerTime::city(ViewerTime::zone()),
-            'previewLead' => $this->previewLead($this->user()),
         ]);
     }
 

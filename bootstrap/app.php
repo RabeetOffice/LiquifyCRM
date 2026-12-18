@@ -7,6 +7,7 @@ use App\Modules\Auth\Http\Middleware\EnsureGlobalAdmin;
 use App\Modules\Auth\Http\Middleware\EnsureGlobalAdminHasTwoFactor;
 use App\Modules\Auth\Http\Middleware\EnsureSuperAdmin;
 use App\Modules\Auth\Http\Middleware\EnsureSystemStaff;
+use App\Modules\Core\Http\Middleware\AddServerTiming;
 use App\Modules\Core\Http\Middleware\EnsureBrandMember;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Set by the browser (app.js): this computer's time zone, read by ViewerTime.
         $middleware->encryptCookies(except: ['lq_tz']);
         // Sign-in security: blocked addresses, the office network and phones, on every page and screen request.
-        $middleware->web(append: [EnforceSignInRules::class]);
+        $middleware->web(append: [EnforceSignInRules::class, AddServerTiming::class]);
 
         $middleware->alias([
             'global-admin' => EnsureGlobalAdmin::class,

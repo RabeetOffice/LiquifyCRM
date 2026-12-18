@@ -853,7 +853,10 @@ final class LeadPanel extends Component
     public function render(): View
     {
         // Deleted here a moment ago, or deleted or merged by somebody else while it was open: say so, not "Not found".
-        if (! Lead::query()->whereKey($this->leadId)->exists()) {
+        // One read for both questions: is it still here, and the lead itself.
+        $lead = Lead::query()->find($this->leadId);
+
+        if ($lead === null) {
             $binned = $this->user()->can('restoreAny', Lead::class) ? Lead::query()->inBin()->whereKey($this->leadId)->first() : null;
 
             return view('leads::livewire.app.lead-panel-gone', [
@@ -861,7 +864,7 @@ final class LeadPanel extends Component
             ]);
         }
 
-        $lead = $this->lead()->load(['status', 'department', 'assignee', 'notes.author', ...(NoteEdits::ready() ? ['notes.editor'] : []), 'tasks']);
+        $lead->load(['status', 'department', 'assignee', 'notes.author', ...(NoteEdits::ready() ? ['notes.editor'] : []), 'tasks']);
         $user = $this->user();
         $canSeeFull = app(ContactVisibility::class)->canSeeFull($user, $lead);
 
@@ -1107,9 +1110,7 @@ final class LeadPanel extends Component
      */
     private function teamChoices(): array
     {
-        return Department::query()
-            ->orderBy('name')
-            ->get()
+        return $this->departments()
             ->reject(fn (Department $department): bool => $department->isUpsell())
             ->map(fn (Department $department): array => ['id' => (int) $department->getKey(), 'name' => $department->name, 'color' => $department->color ?? '#FF6B2C'])
             ->values()
@@ -1120,14 +1121,25 @@ final class LeadPanel extends Component
     private function departmentOptions(): array
     {
         $user = $this->user();
-        $query = Department::query()->orderBy('name');
+        $departments = $this->departments();
 
         if (! $user->isGlobalAdmin()) {
-            $query->whereKey($user->managedDepartmentIds($this->brand()));
+            $managed = array_map('intval', $user->managedDepartmentIds($this->brand()));
+            $departments = $departments->filter(fn (Department $department): bool => in_array((int) $department->getKey(), $managed, true));
         }
 
         // Upsell teams look after clients: leads are sent to sales departments only.
-        return $query->get()->reject(fn (Department $department): bool => $department->isUpsell())->pluck('name', 'id')->all();
+        return $departments->reject(fn (Department $department): bool => $department->isUpsell())->pluck('name', 'id')->all();
+    }
+
+    /**
+     * The brand's departments by name, read once a request (the panel asks for them in two places).
+     *
+     * @return Collection<int, Department>
+     */
+    private function departments(): Collection
+    {
+        return once(fn (): Collection => Department::query()->orderBy('name')->get());
     }
 
     private function brand(): Brand

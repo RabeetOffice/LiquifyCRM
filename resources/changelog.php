@@ -20,6 +20,17 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.74.0',
+        'date' => '2026-12-18',
+        'title' => 'Faster leads, Pipeline dragged like Trello',
+        'changes' => [
+            ['improved', 'A lead opens about three times faster from Leads, Pipeline, Follow-ups and Reach out: only the lead is fetched, not the whole list behind it again. Its name and email show the moment you click.'],
+            ['improved', 'Ticking leads and opening Filters on Leads happen at once, with no wait for the server.'],
+            ['new', 'Pipeline: drag a card like on Trello. It tilts under the pointer, the other cards make room, and it lands where you drop it (between two cards, or at the top when dropped on the column heading), then glows for a moment so you see what changed.'],
+            ['improved', 'A drag can no longer leave a card stuck on the board: letting go outside the window, pressing Esc or leaving the tab always ends it.'],
+        ],
+    ],
+    [
         'version' => '1.73.1',
         'date' => '2026-12-16',
         'title' => 'Reach out hidden for now',

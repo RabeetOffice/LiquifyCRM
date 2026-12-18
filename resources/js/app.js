@@ -93,6 +93,9 @@ Alpine.store('sidebar', {
 });
 
 // ---------------------------------------------------------------- toasts
+// Which lead the slide-over shows (LeadSheet keeps it in step), so a list can light that row without asking the server.
+Alpine.store('leadSheet', { open: null });
+
 Alpine.store('toasts', {
     items: [],
 
@@ -676,6 +679,263 @@ document.addEventListener('submit', (event) => {
 
 // Around a box bound to a Livewire property: draft({ property: 'note', key: 'note:12:345' }). The box itself carries
 // data-draft, so a page with nothing else typed may load again (its words come back).
+// The Pipeline board, dragged like Trello: the card lifts and tilts under the pointer, a grey slot shows where it
+// will land (between two cards, or at the top when it is dropped on the heading or in a hurry), the other cards
+// make room with a short slide, and the dropped card glows once so it is clear something changed. The card is put
+// in its new place at once; the server is told (Pipeline::move, with the card it was dropped above) and keeps it
+// there while the board is open. Mouse and pen only: on a phone a tap still opens the lead.
+// Never stuck: a release outside the window, a lost pointer, Escape, leaving the tab or any error ends the drag;
+// the board is not redrawn under a card in the air (see the morph hook below); the pointer is read once a frame
+// and the picture moves with `translate` alone, so dragging stays light.
+let kanbanDragging = false;
+
+Livewire.hook('morph.updating', ({ el, skip }) => {
+    if (kanbanDragging && el.closest?.('.lq-board')) {
+        skip();
+    }
+});
+
+Alpine.data('kanban', () => ({
+    dragging: null,
+    over: null,
+    timer: null,
+    drag: null,
+
+    init() {
+        this.timer = setInterval(() => this.reload(), 60000);
+    },
+
+    destroy() {
+        clearInterval(this.timer);
+        this.end();
+    },
+
+    reload() {
+        if (this.dragging === null && ! document.hidden) {
+            this.$wire.$refresh();
+        }
+    },
+
+    press(event, id) {
+        if (event.button !== 0 || event.pointerType === 'touch' || event.ctrlKey || event.metaKey || event.shiftKey || this.drag) {
+            return;
+        }
+
+        const card = event.currentTarget;
+        const start = { x: event.clientX, y: event.clientY };
+        let frame = null;
+        let last = null;
+
+        const move = (e) => {
+            // The button was let go where we could not hear it (outside the window): that was the drop.
+            if (e.buttons === 0) {
+                up();
+                return;
+            }
+            last = e;
+            if (frame === null) {
+                frame = requestAnimationFrame(() => {
+                    frame = null;
+                    if (this.drag === null) {
+                        if (Math.hypot(last.clientX - start.x, last.clientY - start.y) < 6) {
+                            return;
+                        }
+                        this.lift(card, id, start);
+                    }
+                    this.follow(last);
+                });
+            }
+        };
+        const stop = () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', cancel);
+            window.removeEventListener('keydown', key);
+            window.removeEventListener('blur', cancel);
+            document.removeEventListener('visibilitychange', cancel);
+        };
+        const up = () => {
+            stop();
+            if (last && this.drag) this.follow(last);
+            if (this.drag) this.drop(false);
+        };
+        const cancel = () => { stop(); if (this.drag) this.drop(true); };
+        const key = (e) => { if (e.key === 'Escape') cancel(); };
+
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', cancel);
+        window.addEventListener('keydown', key);
+        window.addEventListener('blur', cancel);
+        document.addEventListener('visibilitychange', cancel);
+    },
+
+    lift(card, id, start) {
+        const rect = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+
+        // A picture of the card, outside Alpine and Livewire.
+        ghost.setAttribute('x-ignore', '');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.removeAttribute('wire:key');
+        ghost.removeAttribute('href');
+        ghost.className = 'lq-kcard lq-kcard-ghost';
+        Object.assign(ghost.style, { width: `${rect.width}px`, height: `${rect.height}px`, left: `${rect.left}px`, top: `${rect.top}px` });
+        document.body.appendChild(ghost);
+
+        this.drag = {
+            id,
+            card,
+            ghost,
+            left: rect.left,
+            top: rect.top,
+            dx: start.x - rect.left,
+            dy: start.y - rect.top,
+            home: card.parentElement,
+            next: card.nextElementSibling,
+            from: Number(card.closest('.lq-column').dataset.status),
+            board: this.$root.querySelector('.lq-board'),
+        };
+        kanbanDragging = true;
+        this.dragging = id;
+        card.classList.add('lq-kcard-placeholder');
+        document.body.classList.add('lq-grabbing');
+        requestAnimationFrame(() => ghost.classList.add('lq-kcard-ghost-lifted'));
+    },
+
+    follow(e) {
+        const d = this.drag;
+        if (! d) return;
+
+        try {
+            d.ghost.style.translate = `${e.clientX - d.dx - d.left}px ${e.clientY - d.dy - d.top}px`;
+
+            // Near the board's edges the board scrolls, so far columns can be reached.
+            const box = d.board.getBoundingClientRect();
+            if (e.clientX < box.left + 60) d.board.scrollLeft -= 16;
+            if (e.clientX > box.right - 60) d.board.scrollLeft += 16;
+
+            const under = document.elementFromPoint(e.clientX, e.clientY);
+            const column = under?.closest('.lq-column[data-status]');
+
+            if (! column || ! d.board.contains(column)) {
+                this.over = null;
+                return;
+            }
+
+            this.over = Number(column.dataset.status);
+            const body = column.querySelector('.lq-column-body');
+
+            // Its own column: back where it came from (a column's order is the Sort choice, not saved by hand).
+            if (body === d.home) {
+                if (d.card.parentElement !== d.home || d.card.nextElementSibling !== d.next) {
+                    this.slide([d.card.parentElement, d.home], () => d.home.insertBefore(d.card, d.next?.parentElement === d.home ? d.next : null));
+                }
+                return;
+            }
+
+            // Above the first card whose middle is below the pointer; on the heading, the top.
+            const cards = [...body.children].filter((c) => c !== d.card && c.classList.contains('lq-kcard'));
+            const onHead = ! body.contains(under);
+            const before = onHead ? (cards[0] ?? null) : (cards.find((c) => { const r = c.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; }) ?? null);
+            const target = before ?? body.querySelector(':scope > .lq-column-empty');
+
+            if (d.card.parentElement !== body || d.card.nextElementSibling !== target) {
+                this.slide([d.card.parentElement, body], () => body.insertBefore(d.card, target));
+            }
+        } catch (error) {
+            this.drop(true);
+        }
+    },
+
+    // Move the slot, and let the cards around it glide to their new places.
+    slide(bodies, change) {
+        const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const cards = quiet ? [] : [...new Set(bodies)].flatMap((b) => [...b.children]).filter((c) => c !== this.drag?.card && c.classList.contains('lq-kcard'));
+        const was = new Map(cards.map((c) => [c, c.getBoundingClientRect().top]));
+
+        change();
+
+        for (const c of cards) {
+            const dy = was.get(c) - c.getBoundingClientRect().top;
+            if (Math.abs(dy) > 1) {
+                c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+            }
+        }
+    },
+
+    drop(cancelled) {
+        const d = this.drag;
+        if (! d) return;
+
+        let move = null;
+
+        try {
+            if (cancelled && d.card.isConnected && (d.card.parentElement !== d.home || d.card.nextElementSibling !== d.next)) {
+                d.home.insertBefore(d.card, d.next?.parentElement === d.home ? d.next : null);
+            }
+
+            const column = d.card.isConnected ? d.card.closest('.lq-column[data-status]') : null;
+            const to = column ? Number(column.dataset.status) : d.from;
+
+            if (! cancelled && column && to !== d.from) {
+                const next = d.card.nextElementSibling;
+                move = { to, before: next?.classList.contains('lq-kcard') ? Number(next.getAttribute('wire:key')?.replace('card-', '')) || null : null };
+            }
+
+            // The picture flies into the slot, then the card takes its place.
+            if (d.card.isConnected) {
+                const spot = d.card.getBoundingClientRect();
+                d.ghost.classList.remove('lq-kcard-ghost-lifted');
+                d.ghost.classList.add('lq-kcard-ghost-landing');
+                d.ghost.style.translate = `${spot.left - d.left}px ${spot.top - d.top}px`;
+            }
+        } catch (error) {
+            move = null;
+        }
+
+        const { card, ghost } = d;
+        setTimeout(() => {
+            ghost.remove();
+            card.classList.remove('lq-kcard-placeholder');
+            if (move && card.isConnected && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                // A glow that fades: Web Animations, so Livewire redrawing the card's classes does not cut it short.
+                const glow = '0 0 0 2px var(--lq-orange), 0 0 22px 4px color-mix(in srgb, var(--lq-orange) 50%, transparent)';
+                card.animate([{ boxShadow: glow }, { boxShadow: glow, offset: 0.3 }, { boxShadow: '0 0 0 0 transparent, 0 0 0 0 transparent' }], { duration: 1500, easing: 'ease-out' });
+            }
+        }, 170);
+
+        // The click that ends a drag must not open the lead.
+        const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
+        window.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 60);
+
+        this.end();
+
+        if (move) {
+            // The counts move with the card at once; the server's answer confirms them.
+            const count = (status, by) => {
+                const el = this.$root.querySelector(`.lq-column[data-status="${status}"] .lq-column-count`);
+                if (el && /^\d+$/.test(el.textContent.trim())) el.textContent = String(Number(el.textContent.trim()) + by);
+            };
+            count(d.from, -1);
+            count(move.to, 1);
+            this.$wire.move(d.id, move.to, move.before);
+        }
+    },
+
+    // Whatever happened, nothing of a drag stays on the screen.
+    end() {
+        kanbanDragging = false;
+        document.body.classList.remove('lq-grabbing');
+        this.drag = null;
+        this.dragging = null;
+        this.over = null;
+        setTimeout(() => document.querySelectorAll('.lq-kcard-ghost').forEach((g) => g !== this.drag?.ghost && g.remove()), 400);
+    },
+}));
+
 Alpine.data('draft', ({ property, key }) => ({
     restored: false,
 

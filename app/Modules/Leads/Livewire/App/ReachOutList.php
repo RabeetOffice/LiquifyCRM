@@ -7,7 +7,6 @@ namespace App\Modules\Leads\Livewire\App;
 use App\Modules\Auth\Models\User;
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Core\Livewire\Concerns\WithToasts;
-use App\Modules\Leads\Livewire\Concerns\PreviewsLead;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Support\ReachOut;
 use App\Modules\Mail\Livewire\Concerns\SendsEmails;
@@ -34,7 +33,6 @@ use Livewire\WithFileUploads;
 final class ReachOutList extends Component
 {
     use AuthorizesRequests;
-    use PreviewsLead;
     use SendsEmails;
     use WithFileUploads;
     use WithToasts;
@@ -99,7 +97,6 @@ final class ReachOutList extends Component
             'leadRows' => $leads,
             'clientRows' => $clients,
             'canEmail' => fn (Lead|Client $record): bool => $this->canEmail($record),
-            'previewLead' => $this->previewLead($user),
             'manager' => $user->isGlobalAdmin() || $user->isManagerIn($this->brand),
             'email' => $about === null ? null : [
                 'from' => $account?->address,

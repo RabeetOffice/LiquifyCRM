@@ -1,12 +1,15 @@
-{{-- The lead slide-over of the list and the pipeline. It is always in the page: a click shows it at once
-     (`$wire.open` is set in the browser first) and the lead fills in when the answer arrives.
-     Escape closes it, unless a dialog on top of it is open. --}}
+{{-- The lead slide-over (LeadSheet) of the list, the pipeline, follow-ups and Reach out. It is always in the page:
+     a screen sends the browser event `lq-open-lead` ({ id, name?, sub? }), `$wire.open` is set in the browser first so
+     it shows at once with the row's name and line, and only this component goes to the server (never the screen
+     behind it). Escape closes it, unless a dialog on top of it is open. --}}
 @php $sheetLeadId = $previewLead?->getKey(); @endphp
 <div
     class="lq-sheet-backdrop"
-    x-data
+    x-data="{ peek: null }"
     x-show="$wire.open !== null"
     x-cloak
+    x-effect="$store.leadSheet.open = $wire.open"
+    x-on:lq-open-lead.window="peek = $event.detail ?? null; if ($event.detail?.id && $wire.open !== $event.detail.id) { $wire.open = $event.detail.id; $wire.openLead($event.detail.id) }"
     x-transition:leave="transition ease-in duration-150"
     x-transition:leave-start="opacity-100"
     x-transition:leave-end="opacity-0"
@@ -34,12 +37,23 @@
                 </div>
             @endif
 
+            {{-- While the lead is on its way: the name and line the row already showed, then the panel's shape. --}}
             <div class="lq-sheet-wait" wire:key="sheet-wait-{{ $sheetLeadId ?? 'none' }}" x-show="$wire.open !== {{ $sheetLeadId ?? 'null' }}" aria-hidden="true">
                 <div class="lq-sheet-wait-head">
                     <span class="lq-bone lq-bone-circle"></span>
-                    <span class="flex-1">
-                        <span class="lq-bone" style="width: 46%; height: 1.375rem"></span>
-                        <span class="lq-bone" style="width: 68%; margin-top: 0.625rem"></span>
+                    <span class="flex-1 min-w-0">
+                        <template x-if="peek?.id === $wire.open && peek?.name">
+                            <span>
+                                <span class="lq-lead-name lq-sheet-wait-name" x-text="peek.name"></span>
+                                <span class="lq-sheet-wait-sub" x-show="peek.sub" x-text="peek.sub"></span>
+                            </span>
+                        </template>
+                        <template x-if="! (peek?.id === $wire.open && peek?.name)">
+                            <span>
+                                <span class="lq-bone" style="width: 46%; height: 1.375rem"></span>
+                                <span class="lq-bone" style="width: 68%; margin-top: 0.625rem"></span>
+                            </span>
+                        </template>
                     </span>
                 </div>
                 <span class="lq-bone" style="height: 2.75rem"></span>

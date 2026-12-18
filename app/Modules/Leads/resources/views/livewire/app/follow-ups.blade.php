@@ -98,7 +98,7 @@
                                         style="top: {{ ($event['minutes'] - $calendar['from']) / 60 * $hour }}rem; height: {{ 0.75 * $hour }}rem; left: calc({{ $event['column'] }} * 100% / {{ $event['columns'] }} + 2px); width: calc(100% / {{ $event['columns'] }} - 4px);"
                                         wire:key="event-{{ $event['id'] }}"
                                         @if ($event['canMove']) draggable="true" x-on:dragstart="dragging = {{ $event['id'] }}; $event.dataTransfer.effectAllowed = 'move'" x-on:dragend="dragging = null; over = null" @endif
-                                        @if ($event['canOpen']) x-on:click="$wire.open = {{ $event['lead']->getKey() }}; $wire.openLead({{ $event['lead']->getKey() }})" role="button" tabindex="0" @endif
+                                        @if ($event['canOpen']) x-on:click="$dispatch('lq-open-lead', { id: {{ $event['lead']->getKey() }}, name: @js($event['lead']->name) })" role="button" tabindex="0" @endif
                                         title="{{ $event['time'] }}{{ $event['theirs'] ? ' ('.$event['theirs'].')' : '' }} · {{ $event['title'] }}{{ $event['lead'] ? ' · '.$event['lead']->name : '' }}{{ $event['owner'] ? ' · '.$event['owner'] : '' }}"
                                     >
                                         <span class="lq-event-line"><span class="lq-event-time">{{ $event['time'] }}</span> <span class="lq-event-title">{{ $event['lead']?->name ?? $event['title'] }}</span></span>
@@ -145,7 +145,7 @@
                                     @class(['lq-mevent', 'lq-mevent-late' => $event['late'], 'lq-mevent-done' => $event['done'], 'lq-event-open' => $event['canOpen']])
                                     wire:key="mevent-{{ $event['id'] }}"
                                     @if ($event['canMove']) draggable="true" x-on:dragstart="dragging = {{ $event['id'] }}; $event.dataTransfer.effectAllowed = 'move'" x-on:dragend="dragging = null; over = null" @endif
-                                    @if ($event['canOpen']) x-on:click="$wire.open = {{ $event['lead']->getKey() }}; $wire.openLead({{ $event['lead']->getKey() }})" role="button" tabindex="0" @endif
+                                    @if ($event['canOpen']) x-on:click="$dispatch('lq-open-lead', { id: {{ $event['lead']->getKey() }}, name: @js($event['lead']->name) })" role="button" tabindex="0" @endif
                                     title="{{ $event['time'] }}{{ $event['theirs'] ? ' ('.$event['theirs'].')' : '' }} · {{ $event['title'] }}{{ $event['lead'] ? ' · '.$event['lead']->name : '' }}"
                                 >
                                     <span class="lq-mevent-dot"></span>
@@ -196,7 +196,7 @@
                                     <span class="lq-task-lead">
                                         <x-ui.avatar :name="$task->lead->name" size="xs" tone />
                                         @can('view', $task->lead)
-                                            <button type="button" class="lq-link" x-on:click="$wire.open = {{ $task->lead->getKey() }}; $wire.openLead({{ $task->lead->getKey() }})">{{ $task->lead->name }}</button>
+                                            <button type="button" class="lq-link" x-on:click="$dispatch('lq-open-lead', { id: {{ $task->lead->getKey() }}, name: @js($task->lead->name) })">{{ $task->lead->name }}</button>
                                         @else
                                             <span>{{ $task->lead->name }}</span>
                                         @endcan
@@ -218,5 +218,5 @@
         </x-ui.card>
     @endif
 
-    @include('leads::livewire.app.partials.lead-sheet')
+    @livewire(\App\Modules\Leads\Livewire\App\LeadSheet::class, [], key('lead-sheet'))
 </div>
