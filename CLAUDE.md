@@ -734,6 +734,16 @@ in the document's weekly phases; never skip a phase or silently change the desig
   the Pages, their tokens and Instagram accounts in one call, and `SubscribePages` (via `RunSoon`, after the answer)
   subscribes only Pages that need it (`force` on Refresh Pages). Never add a Graph call per Page inside a request.
   A refused reply is shown through `MetaException::forPeople()` (368 is Meta blocking the account, not us).
+- Speed (18 Dec 2026, 1.74.0): the lead slide-over is its own component, `LeadSheet` (the `lead-sheet` partial is its
+  view), placed in Leads, Pipeline, Follow-ups and Reach out with `@livewire(LeadSheet::class, [...], key('lead-sheet'))`. A
+  screen opens it with the browser event `lq-open-lead` ({ id, name?, sub? }; from PHP `$this->dispatch('lq-open-lead', id: …)`),
+  never with a method of its own: opening a lead must not redraw the screen behind it. The open row is lit through
+  `$store.leadSheet.open`. On Leads, ticking rows and the Filters toggle stay in the browser (`wire:model`, `$wire.selected`).
+  Admins get a `Server-Timing` header (`AddServerTiming`) to measure the live site in the Network tab.
+  Pipeline drag (user request, same day, "like Trello"): `kanban` in app.js, pointer events (mouse and pen; touch taps open),
+  `Pipeline::move($lead, $status, $before)` and `$placed` keep a dropped card where it landed while the board is open (no saved
+  position, no reordering inside a column). While a card is in the air a `morph.updating` hook skips the board, and every way
+  out (release outside the window, Esc, blur, error) ends the drag: the user saw cards get stuck. Tests: `PipelineDragTest`.
 - A click on a lead in the list or the pipeline opens the slide-over, always; the row carries no link to the full
   page (it stole clicks). "Open full page" in the slide-over builds its address from `$wire.open` in the browser.
 - The bin (user request, 16 Oct 2026): `LeadsBin` at `/b/{brand}/leads/bin` (Admins only, `LeadPolicy::restoreAny`; Settings
