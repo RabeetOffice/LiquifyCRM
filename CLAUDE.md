@@ -734,6 +734,14 @@ in the document's weekly phases; never skip a phase or silently change the desig
   the Pages, their tokens and Instagram accounts in one call, and `SubscribePages` (via `RunSoon`, after the answer)
   subscribes only Pages that need it (`force` on Refresh Pages). Never add a Graph call per Page inside a request.
   A refused reply is shown through `MetaException::forPeople()` (368 is Meta blocking the account, not us).
+- Global search (user request, 18 Dec 2026, 1.75.0): Ctrl K (`GlobalSearch`, view `core::livewire.global-search`, rows
+  `core::livewire.partials.found`) searches every brand of `accessibleBrands()` (an Admin in one query without `BrandScope`,
+  others brand by brand inside `CurrentBrand::within`, the open brand first) through `SearchTerms`: every word of a name in any
+  order; a number by its digits (`digitsOf()` in SQL, the last nine decide), so spaces, +44 or a leading 0 do not matter.
+  Someone who sees contacts masked still matches an email or number only whole and sees it masked. People: Admins every account,
+  IT the People list, a Manager (`UsersManage`) their brand's Members. Screens come from `Menu::for()` (the person's own menu),
+  never a list of our own. Eager loads of brand-scoped relations across brands need `withoutGlobalScope(BrandScope::class)`.
+  Tests: `tests/Feature/Core/GlobalSearchTest.php`.
 - Speed (18 Dec 2026, 1.74.0): the lead slide-over is its own component, `LeadSheet` (the `lead-sheet` partial is its
   view), placed in Leads, Pipeline, Follow-ups and Reach out with `@livewire(LeadSheet::class, [...], key('lead-sheet'))`. A
   screen opens it with the browser event `lq-open-lead` ({ id, name?, sub? }; from PHP `$this->dispatch('lq-open-lead', id: …)`),

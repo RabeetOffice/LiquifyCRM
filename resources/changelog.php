@@ -20,6 +20,18 @@ declare(strict_types=1);
 
 return [
     [
+        'version' => '1.75.0',
+        'date' => '2026-12-18',
+        'title' => 'Search everything with Ctrl K',
+        'changes' => [
+            ['new', 'Ctrl K now searches every brand you work in at once: no need to open a brand first. Each lead and client shows its brand, its stage and who has it, with the brand you are in first.'],
+            ['improved', 'Phone numbers are found however they are typed: spaces, dashes, +44 or a leading 0 do not matter. Names are found by their words in any order.'],
+            ['new', 'Search also finds people (for those who look after them), brands, teams, and any screen or setting of your menu, like Targets or Pipeline stages. An empty box offers your screens to jump to.'],
+            ['improved', 'A cleaner search window in groups: move with the arrow keys and open with Enter.'],
+            ['improved', 'As before, you only find what you may open, and a contact you see hidden is found only by the whole email or number.'],
+        ],
+    ],
+    [
         'version' => '1.74.1',
         'date' => '2026-12-18',
         'title' => 'A lighter Pipeline',
